@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<script>window.UP_STATIC=1;document.documentElement.classList.add('static')</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UrbanPlan AI</title>
+<meta name="description" content="ҚР қала құрылысы, сейсмика және өрт қауіпсіздігі нормаларын тексеретін ЖИ-көмекші. Телефонға қосымша ретінде орнатылады.">
+<meta name="theme-color" content="#0F0A1F">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="UrbanPlan AI">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE: түнгі қала үстіндегі сәулет бюросының кәсіби, сабырлы үні.
+   IDEA: түнде жарықтандырылған бас жоспар (генплан) — норма бұзылған жер қызыл белгімен жанады.
+   PICTURE: изометриялық квартал, жасыл аймақ, өрт қашықтығы мен сейсмикалық тігіс белгілері.
+   COLOUR and TYPE: #0F0A1F фон, #7C3AED негізгі, #4C1D95 тірек, #EF4444 ескерту; Montserrat 800 + Inter.
+   LAYOUT: жабысқақ мәзір, 11 бөлім, әр бөлім толық енді жолақ, 1240px мазмұн. */
+:root{color-scheme:dark;--bg:#0F0A1F;--bg2:#160E2E;--ink:#F8FAFC;--mut:#B9B4CF;--v:#7C3AED;--v2:#4C1D95;--r:#EF4444;--g:#34D399;--y:#FBBF24;--line:rgba(248,250,252,.12);--glass:rgba(124,58,237,.10)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Montserrat,Inter,sans-serif;line-height:1.1;margin:0 0 .5em;text-wrap:balance}
+h1{font-size:clamp(34px,5.2vw,58px);font-weight:800}
+h2{font-size:clamp(28px,3.6vw,42px);font-weight:800}
+h3{font-size:19px;font-weight:600}
+p{margin:0 0 1em}a{color:#C4B5FD}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(48px,7vw,96px) max(5vw,16px);border-top:1px solid var(--line)}
+.band.alt{background:linear-gradient(180deg,var(--bg2),var(--bg))}
+.lead{color:var(--mut);font-size:17px;max-width:68ch}
+.kick{color:#C4B5FD;font-weight:600;font-size:14px;margin-bottom:10px}
+/* мәзір */
+nav{position:sticky;top:0;z-index:40;background:rgba(15,10,31,.78);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:20px;padding:10px max(5vw,16px);max-width:none}
+.logo{display:flex;align-items:center;gap:10px;font:800 18px Montserrat;color:var(--ink);text-decoration:none;flex:none}
+.links{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+.links a{color:var(--mut);text-decoration:none;font-size:14px;padding:10px 12px;border-radius:10px}
+.links a:hover,.links a.on{color:var(--ink);background:var(--glass)}
+.btn.burger{display:none;margin-left:auto}
+@media(max-width:1020px){.btn.burger{display:inline-flex}.links{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;background:#120B26;padding:10px 16px 18px;border-bottom:1px solid var(--line)}.links.open{display:flex}}
+/* батырмалар */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:14px;border:1px solid var(--line);background:rgba(248,250,252,.06);color:var(--ink);font:600 15px Inter;cursor:pointer;text-decoration:none;transition:transform .2s,background .2s,box-shadow .2s}
+.btn:hover{transform:translateY(-2px);background:rgba(248,250,252,.1)}
+.btn.pri{background:linear-gradient(135deg,var(--v),var(--v2));border-color:transparent;box-shadow:0 10px 30px -10px var(--v)}
+.btn.pri:hover{box-shadow:0 14px 36px -8px var(--v)}
+.btn.sm{min-height:38px;padding:0 14px;font-size:14px;border-radius:11px}
+:focus-visible{outline:2px solid #C4B5FD;outline-offset:2px}
+/* басты экран */
+.hero{position:relative;padding:clamp(36px,6vw,80px) max(5vw,16px) clamp(40px,6vw,72px);background:radial-gradient(900px 500px at 80% 30%,rgba(124,58,237,.35),transparent 70%),radial-gradient(500px 300px at 95% 80%,rgba(239,68,68,.18),transparent 70%)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:40px;align-items:center}
+.hero p.lead{font-size:18px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-size:13px;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:rgba(248,250,252,.04)}
+.city{width:100%;height:auto;display:block;filter:drop-shadow(0 30px 60px rgba(76,29,149,.55))}
+.city .pulse{animation:pulse 2.4s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes pulse{50%{opacity:.35;transform:scale(1.35)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:860px){.hero .wrap{grid-template-columns:1fr}}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:34px}
+.how div{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:16px 18px;backdrop-filter:blur(10px)}
+.how b{display:block;font-family:Montserrat;font-size:15px;margin-bottom:4px}
+.how span{color:var(--mut);font-size:14px}
+@media(max-width:700px){.how{grid-template-columns:1fr}}
+/* карточкалар */
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));margin-top:28px}
+.card{background:linear-gradient(160deg,rgba(124,58,237,.14),rgba(248,250,252,.03));border:1px solid var(--line);border-radius:22px;padding:22px;transition:transform .25s,border-color .25s}
+.card:hover{transform:translateY(-4px);border-color:rgba(196,181,253,.45)}
+.card p{color:var(--mut);margin:0;font-size:15px}
+.ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--v),var(--v2));margin-bottom:14px}
+.ico.red{background:linear-gradient(135deg,var(--r),#991B1B)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:start}
+@media(max-width:860px){.two{grid-template-columns:1fr}}
+/* инфографика */
+.bars{display:grid;gap:12px;margin-top:8px}
+.bar{display:grid;grid-template-columns:150px minmax(0,1fr) 30px;gap:12px;align-items:center;font-size:14px}
+.bar i{display:block;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--v),#A78BFA)}
+.bar i.r{background:linear-gradient(90deg,var(--r),#F87171)}
+.bar em{font-style:normal;text-align:right;color:var(--mut)}
+@media(max-width:480px){.bar{grid-template-columns:100px minmax(0,1fr) 24px}}
+.panel{background:rgba(22,14,46,.75);border:1px solid var(--line);border-radius:24px;padding:clamp(18px,3vw,30px);backdrop-filter:blur(12px)}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:28px 0}
+.flow div{position:relative;border-radius:18px;padding:16px;background:var(--glass);border:1px solid var(--line)}
+.flow b{font:800 26px Montserrat;color:#C4B5FD;display:block}
+.flow span{font-size:14px;color:var(--mut)}
+@media(max-width:760px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* тексергіш */
+.checker{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:24px}
+@media(max-width:940px){.checker{grid-template-columns:1fr}}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.form h3{grid-column:1/-1;margin:10px 0 0;font-size:15px;color:#C4B5FD}
+label{display:grid;gap:5px;font-size:13px;color:var(--mut)}
+input,select,textarea{font:16px Inter;color:var(--ink);background:rgba(15,10,31,.8);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px;width:100%}
+input:focus,select:focus{border-color:var(--v);outline:none;box-shadow:0 0 0 3px rgba(124,58,237,.3)}
+@media(max-width:480px){.form{grid-template-columns:1fr}}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.score{display:flex;align-items:center;gap:18px;margin-bottom:16px}
+.ring{width:110px;height:110px;flex:none}
+.score b{font:800 22px Montserrat;display:block}
+.score span{color:var(--mut);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:500;font-size:13px}
+td.n{white-space:nowrap}
+.st{white-space:nowrap;font-weight:600}.ok{color:var(--g)}.warn{color:var(--y)}.bad{color:#F87171}
+.fixes{margin:16px 0 0;padding-left:20px;color:var(--mut);font-size:14px}
+.fixes li{margin-bottom:6px}.fixes b{color:var(--ink)}
+/* іздеу */
+.search{display:flex;gap:10px;margin:22px 0 12px}
+.search input{flex:1;font-size:17px;min-height:52px;border-radius:16px;padding-left:18px}
+.cats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.cats button{border-radius:999px;min-height:38px}
+.cats button.on{background:var(--v);border-color:var(--v)}
+.res{display:grid;gap:12px}
+.hit{border:1px solid var(--line);border-radius:18px;padding:16px 18px;background:rgba(248,250,252,.03)}
+.hit h3{margin:0 0 6px;font-size:16px}
+.hit p{margin:0;color:var(--mut);font-size:15px}
+.hit small{display:block;margin-top:8px;color:#A78BFA;font-size:13px}
+mark{background:rgba(239,68,68,.3);color:var(--ink);border-radius:3px;padding:0 2px}
+.empty{color:var(--mut);padding:18px;border:1px dashed var(--line);border-radius:16px}
+/* чат */
+.chat{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:min(620px,80vh);padding:0;overflow:hidden}
+.chat header{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--y);flex:none}.dot.live{background:var(--g)}
+.msgs{overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
+.m{max-width:86%;padding:12px 15px;border-radius:16px;font-size:15px;white-space:pre-wrap}
+.m.u{align-self:flex-end;background:linear-gradient(135deg,var(--v),var(--v2));border-bottom-right-radius:4px}
+.m.a{align-self:flex-start;background:rgba(248,250,252,.07);border:1px solid var(--line);border-bottom-left-radius:4px}
+.m.a small{display:block;margin-top:8px;color:#A78BFA;font-size:12px;white-space:normal}
+.ask{display:flex;gap:10px;padding:14px;border-top:1px solid var(--line)}
+.sugg{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+/* пайдалы */
+.check li{list-style:none;padding:10px 0 10px 34px;position:relative;border-bottom:1px solid var(--line)}
+.check li::before{content:"";position:absolute;left:0;top:13px;width:20px;height:20px;border-radius:6px;border:2px solid var(--v)}
+.check li.done::before{background:var(--v) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10l3 3 7-7' stroke='white' stroke-width='2.4' fill='none'/%3E%3C/svg%3E") center/16px no-repeat}
+.check{padding:0;margin:0;cursor:pointer}
+.check li.done{color:var(--mut);text-decoration:line-through}
+/* галерея */
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px;margin-top:28px}
+.gal button{all:unset;cursor:zoom-in;border-radius:20px;overflow:hidden;border:1px solid var(--line);background:#120B26;display:block;transition:transform .25s}
+.gal button:hover{transform:scale(1.02)}
+.gal button:focus-visible{outline:2px solid #C4B5FD}
+.gal svg{display:block;width:100%;height:auto}
+.gal span{display:block;padding:12px 16px;font-size:14px;color:var(--mut)}
+.deck{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:24px;padding-bottom:8px}
+.deck button{all:unset;flex:0 0 100%;scroll-snap-align:center;cursor:zoom-in;border-radius:18px;overflow:hidden;border:1px solid var(--line)}
+.deck img{display:block;width:100%;height:auto}
+.deckbar{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.lb .img img{width:100%;height:auto;max-height:78vh;object-fit:contain}
+.lb{position:fixed;inset:0;z-index:90;background:rgba(8,5,18,.94);display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:14px}
+.lb.open{display:flex}
+.lb .img{width:min(1200px,100%);max-height:78vh;display:flex;justify-content:center}
+.lb .img svg{width:100%;height:auto;max-height:78vh}
+.lb p{color:var(--mut);text-align:center;margin:0;max-width:70ch}
+.lb .bar2{display:flex;gap:10px}
+.lb .x{position:absolute;top:14px;right:14px}
+/* FAQ */
+details{border:1px solid var(--line);border-radius:16px;padding:0 18px;margin-bottom:10px;background:rgba(248,250,252,.03)}
+summary{cursor:pointer;padding:16px 0;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:16px}
+summary::after{content:"+";font:800 20px Montserrat;color:#C4B5FD}
+details[open] summary::after{content:"−"}
+details p{color:var(--mut)}
+.src li{margin-bottom:10px;color:var(--mut)}
+footer{padding:36px max(5vw,16px);border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.note{font-size:13px;color:var(--mut);margin-top:12px}
+.scroll{overflow-x:auto}
+/* v2 қосымшалары */
+:root{--mut:#D6D1EA}
+.note{color:#C9C3E0}
+.lead{color:#DDD8EE}
+.page[hidden]{display:none}
+.band.first{padding-top:clamp(28px,4vw,48px)}
+.h2{font-size:clamp(28px,3.6vw,42px)}
+.btn.big{min-height:54px;font-size:17px;padding:0 26px}
+.btn.on{background:var(--v);border-color:var(--v)}
+.card.link{text-decoration:none;color:inherit;display:block}
+.hero{padding-top:clamp(28px,5vw,64px)}
+.hero h1{font-size:clamp(32px,4.8vw,54px)}
+.pdfbox{margin:18px 0}
+.pdfrow{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.btn.file{cursor:pointer}
+input.miss,select.miss{border-color:var(--r);box-shadow:0 0 0 3px rgba(239,68,68,.25)}
+input.auto,select.auto{border-color:#A78BFA;box-shadow:0 0 0 3px rgba(167,139,250,.3)}
+.warnt{color:#FCD34D}
+details.extra{grid-column:1/-1;border:1px dashed var(--line);border-radius:14px;padding:4px 14px;background:transparent}
+details.extra summary{padding:12px 0}
+.three{position:relative;height:320px;border-radius:16px;overflow:hidden;background:#140C2A;touch-action:none}
+.three canvas{display:block;width:100%;height:100%}
+.three .lbl{position:absolute;font-size:12px;font-weight:600;padding:2px 7px;border-radius:8px;background:rgba(15,10,31,.85);pointer-events:none;white-space:nowrap}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 18px}
+.filters{display:grid;gap:8px;margin-bottom:8px}
+.filters .cats{margin:0}
+.fgrid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
+.fcard{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:rgba(248,250,252,.04);display:flex;flex-direction:column}
+.fcard button{all:unset;cursor:zoom-in;display:block;aspect-ratio:3/2;background:#1C1236}
+.fcard button:focus-visible{outline:2px solid #C4B5FD}
+.fcard img{width:100%;height:100%;object-fit:cover;display:block}
+.fbody{padding:12px 14px 14px}
+.fbody h3{font-size:16px;margin:0 0 6px}
+.fbody p{margin:0 0 6px;font-size:14px;color:#DDD8EE}
+.ftags{display:flex;gap:6px;flex-wrap:wrap}
+.ftags span{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:#F8FAFC;background:rgba(124,58,237,.25)}
+.fbody small{font-size:12px;color:#C9C3E0}
+.subnav{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 22px}
+.subnav a{color:#F8FAFC;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:9px 16px;min-height:40px}
+.subnav a:hover{background:var(--glass)}
+.mrow{border-bottom:1px solid var(--line);padding:12px 0}
+.mhead{display:flex;gap:10px;align-items:center}
+.mrank{width:28px;height:28px;border-radius:50%;background:var(--v);display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+.mscore{margin-left:auto;font-weight:700}
+.mbar{height:8px;border-radius:4px;background:rgba(248,250,252,.1);margin:8px 0}
+.mbar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--v),#A78BFA)}
+.mrow p{margin:4px 0;font-size:14px;color:#DDD8EE}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.rlist{display:grid;gap:12px;margin-top:8px}
+.rcard{border:1px solid var(--line);border-radius:18px;padding:16px 18px;background:rgba(248,250,252,.05)}
+.rcard .rh{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.rcard .rh b{font-size:16px}.rcard .rh span{color:#DDD8EE;font-size:14px}
+.rcard .rs{color:#FBBF24;letter-spacing:2px;margin:4px 0}
+.rcard p{margin:0;color:#F1EEFA}
+.demo{font-size:12px;border:1px solid #FCD34D;color:#FCD34D;border-radius:999px;padding:1px 8px}
+.stars{border:0;padding:0;margin:2px 0 6px;display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:4px}
+.slab{font-size:13px;color:var(--mut);margin:14px 0 0}
+.stars input{position:absolute;opacity:0;width:1px;height:1px}
+.stars label{font-size:34px;line-height:1;color:#4B3F6B;cursor:pointer;min-width:44px;min-height:44px;display:grid;place-items:center}
+.stars input:checked~label,.stars label:hover,.stars label:hover~label{color:#FBBF24}
+.stars input:focus-visible+label{outline:2px solid #C4B5FD;border-radius:8px}
+textarea{font:16px Inter;resize:vertical}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;color:#F1EEFA;margin:12px 0}
+.chk input{width:22px;height:22px;min-height:0}
+.flinks a{color:#C4B5FD}
+#printrep{display:none}
+@media(max-width:600px){#out .stack thead{display:none}#out .stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}#out .stack td{border:0;padding:2px 0 2px 6.5em;position:relative;white-space:normal}#out .stack td::before{content:attr(data-l);position:absolute;left:0;color:#C9C3E0;font-size:12px}}
+@media print{body.printing>*:not(#printrep){display:none!important}body.printing #printrep{display:block!important;color:#000;font:12pt/1.45 Arial,sans-serif}
+ #printrep h1{font-size:18pt}#printrep table{width:100%;border-collapse:collapse}#printrep th,#printrep td{border:1px solid #999;padding:4px 6px;color:#000}#printrep .ok{color:#067a46}#printrep .bad{color:#b91c1c}#printrep .warn{color:#92400e}#printrep i{color:#333}#printrep .small{font-size:9pt;color:#444}
+ body.printing{background:#fff}}
+@media(max-width:600px){.btn{min-height:46px}.cats .btn{min-height:42px}.three{height:280px}}
+/* статикалық нұсқа (GitHub Pages): ЖИ сервері жоқ */
+html.static [data-ct="ai"],html.static #userbtn,html.static #rform{display:none!important}
+/* ЖИ-толтыру */
+.aifill{margin-bottom:16px;border-color:rgba(167,139,250,.55)}
+.fillrow{display:flex;gap:8px;align-items:flex-start}
+.fillrow textarea{flex:1;min-height:104px;font:16px Inter;color:var(--ink);background:rgba(15,10,31,.7);border:1px solid var(--line);border-radius:12px;padding:12px 14px;resize:vertical}
+.fillrow textarea:focus{border-color:#A78BFA;outline:none}
+.fillrow .mic{min-width:46px;padding:0 12px}.fillrow .mic.rec{background:var(--r);border-color:transparent}
+#fmsg{margin-top:10px}#fmsg ul{margin:6px 0 0;padding-left:20px}
+.na{color:var(--mut)}
+/* кіру экраны */
+html.locked body{overflow:hidden}
+html.locked body>:not(#gate){visibility:hidden!important}
+#gate{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:max(20px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));background:radial-gradient(700px 420px at 75% 10%,rgba(124,58,237,.45),transparent 70%),radial-gradient(500px 300px at 10% 95%,rgba(239,68,68,.2),transparent 70%),#0F0A1F;overflow:auto;outline:none}
+#gate[hidden]{display:none}
+.gbox{width:min(400px,100%);display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.gbox h1{font-size:30px;margin:12px 0 0}.gbox h2{font-size:24px;margin:14px 0 0}
+.gsub{color:var(--mut);margin:0 0 10px;font-size:15px}
+.gtabs{display:flex;width:100%;background:rgba(248,250,252,.06);border:1px solid var(--line);border-radius:14px;padding:4px;margin:8px 0 6px}
+.gtabs button{flex:1;min-height:42px;border:0;border-radius:10px;background:none;color:var(--mut);font:600 15px Inter;cursor:pointer}
+.gtabs button.on{background:linear-gradient(135deg,var(--v),var(--v2));color:#fff}
+#gform{width:100%;display:grid;gap:12px;text-align:left}
+#gform label{display:grid;gap:6px;font-size:14px;color:var(--mut)}
+#gform input{width:100%;min-height:48px;font:16px Inter;color:var(--ink);background:rgba(15,10,31,.7);border:1px solid var(--line);border-radius:12px;padding:0 14px}
+#gform input:focus{border-color:#A78BFA;outline:none}
+.pw{position:relative;display:block}.pw .eye{position:absolute;right:6px;top:6px;height:36px;width:40px;border:0;background:none;color:var(--mut);cursor:pointer;font-size:16px}
+.ghint{font-size:13px;color:var(--mut);margin:0}
+.gerr{min-height:1.4em;color:#FCA5A5;font-size:14px;margin:2px 0}
+#gform .btn{width:100%}
+.dots{display:flex;gap:18px;margin:14px 0 4px}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid #C4B5FD;transition:background .15s}
+.dots i.on{background:#C4B5FD}
+.dots.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.keys{display:grid;grid-template-columns:repeat(3,76px);gap:14px 22px;margin:6px 0 10px}
+.keys button{width:76px;height:76px;border-radius:50%;border:1px solid var(--line);background:rgba(248,250,252,.07);color:var(--ink);font:600 28px Montserrat,Inter;cursor:pointer;display:grid;place-items:center;align-content:center}
+.keys button:active{background:rgba(124,58,237,.45)}
+.keys .kbio{font-size:26px;color:#C4B5FD;line-height:1}.keys .kbio small{font:600 10px Inter;margin-top:2px}
+.glinks{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;font-size:14px}
+.bioicon{font-size:72px;color:#C4B5FD;line-height:1;margin:16px 0}
+#gate .btn.big,#gate #boff{width:100%}
+.gmenu{display:grid;gap:10px;width:100%;margin-top:10px}
+@media(max-height:640px){.keys{grid-template-columns:repeat(3,64px)}.keys button{width:64px;height:64px;font-size:24px}}
+/* Тексергіш: ЖИ-сарапшы */
+.ctabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 22px}
+.ctabs .btn.on{background:linear-gradient(135deg,var(--v),var(--v2));border-color:transparent}
+.aiwrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:940px){.aiwrap{grid-template-columns:1fr}}
+.drop{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:28px 16px;border:2px dashed rgba(196,181,253,.45);border-radius:18px;background:rgba(124,58,237,.07);cursor:pointer;transition:background .2s,border-color .2s}
+.drop:hover,.drop.over{background:rgba(124,58,237,.16);border-color:#C4B5FD}
+.drop .note{margin:0}
+.flist{list-style:none;padding:0;margin:12px 0;display:grid;gap:8px}
+.flist li{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(248,250,252,.04);font-size:14px}
+.flist li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.flist li em{color:var(--mut);font-style:normal;font-size:12px}
+.flist li.bad{border-color:rgba(239,68,68,.6)}
+label.blk{display:grid;gap:6px;margin:6px 0 12px;font-size:14px;color:var(--mut)}
+label.blk textarea{width:100%;font:15px/1.5 Inter;color:var(--ink);background:rgba(15,10,31,.6);border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical}
+.form.two-col{grid-template-columns:1fr 1fr}
+@media(max-width:560px){.form.two-col{grid-template-columns:1fr}}
+.steps{padding-left:20px;margin:0 0 10px;display:grid;gap:8px;font-size:14.5px;color:var(--mut)}
+.steps b{color:var(--ink)}
+.progh{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.progh b{flex:1}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid rgba(196,181,253,.25);border-top-color:#C4B5FD;animation:spin 1s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.plog{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:4px;font-size:13.5px;color:var(--mut);max-height:180px;overflow:auto}
+.plog li::before{content:"✓ ";color:var(--g)}
+#aires{margin-top:16px;display:grid;gap:16px}
+.rhead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center}
+@media(max-width:560px){.rhead{grid-template-columns:1fr}}
+.kv{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.kv span{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--mut)}
+.kv span b{color:var(--ink);font-weight:600}
+.cnt{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+.cnt span{font-size:13px;border-radius:999px;padding:3px 10px;font-weight:600}
+.st-violation{background:rgba(239,68,68,.16);color:#FCA5A5}
+.st-warning{background:rgba(251,191,36,.14);color:#FDE68A}
+.st-no_data{background:rgba(148,163,184,.16);color:#CBD5E1}
+.st-ok{background:rgba(52,211,153,.14);color:#A7F3D0}
+.chk-list{display:grid;gap:10px}
+.ci{border:1px solid var(--line);border-left:4px solid #64748B;border-radius:14px;padding:12px 14px;background:rgba(248,250,252,.03)}
+.ci.violation{border-left-color:var(--r)}.ci.warning{border-left-color:var(--y)}.ci.ok{border-left-color:var(--g)}
+.ci .top{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.ci .top b{flex:1;min-width:200px}
+.ci .tag{font-size:12px;border-radius:999px;padding:2px 9px;font-weight:600;white-space:nowrap}
+.ci .meta{font-size:13px;color:var(--mut);margin:4px 0}
+.ci .vals{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin:6px 0}
+.ci .vals span{color:var(--mut)}.ci .vals b{color:var(--ink)}
+.ci .fix{margin:6px 0 0;font-size:14.5px}
+.ci .fix::before{content:"Түзету: ";font-weight:700;color:#C4B5FD}
+.ci .num{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:999px;background:var(--r);color:#fff;font-size:12px;font-weight:700}
+.ci button.show{margin-top:8px}
+.filt{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.miss li{margin-bottom:8px}
+.viewer{position:relative;height:min(560px,70vh);border-radius:16px;overflow:hidden;background:#0B0718;border:1px solid var(--line);touch-action:none;cursor:grab}
+.viewer svg{width:100%;height:100%;display:block}
+.vbar{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.layers{display:flex;gap:6px;flex-wrap:wrap;max-height:110px;overflow:auto;margin-bottom:10px}
+.layers label{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:3px 9px;display:flex;gap:5px;align-items:center;cursor:pointer;color:var(--mut)}
+.pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.pages figure{margin:0;position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;cursor:zoom-in}
+.pages figure.hit{outline:3px solid var(--r)}
+.pages img{width:100%;display:block}
+.pages figcaption{position:absolute;left:6px;top:6px;background:rgba(15,10,31,.85);color:#fff;font-size:12px;border-radius:8px;padding:2px 7px}
+.pages figcaption i{color:#FCA5A5;font-style:normal;font-weight:700}
+.thread .msgs{max-height:420px;min-height:120px;padding:4px 0 10px}
+.thread .ask{padding:10px 0 0}
+.rawans{white-space:pre-wrap;font-size:15px}
+/* ЖИ-ассистент: қалқымалы батырма және терезе */
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:60;display:inline-flex;align-items:center;gap:10px;min-height:56px;padding:0 20px 0 16px;border-radius:999px;border:0;background:linear-gradient(135deg,var(--v),#B23AED);color:#fff;font:600 15px Inter;cursor:pointer;box-shadow:0 14px 40px -10px rgba(124,58,237,.9);transition:transform .2s}
+.fab:hover{transform:translateY(-2px)}
+.fab svg{flex:none}
+.fab[hidden]{display:none}
+.drawer{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:61;width:min(440px,calc(100vw - 32px));height:min(680px,calc(100dvh - 100px));display:flex;filter:drop-shadow(0 30px 60px rgba(0,0,0,.6))}
+.drawer[hidden]{display:none}
+.drawer .chat{height:100%;width:100%;background:#160E2E}
+@media(max-width:560px){.drawer{right:0;bottom:0;width:100vw;height:100dvh}.drawer .chat{border-radius:0}}
+.chat header{flex-wrap:nowrap!important}.chat header b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.aimode{white-space:nowrap}
+.chat header .tools{margin-left:auto;display:flex;gap:6px;flex:none}
+@media(max-width:400px){.chat header .dot{display:none}#chatclr{padding:0 8px}}
+.chat header .tools .btn{min-height:34px;padding:0 10px}
+#chatx{display:none}.drawer #chatx{display:inline-flex}
+.aimode{font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+.aimode.on{color:#A7F3D0;border-color:rgba(52,211,153,.5)}
+.m.a b{color:#E9D5FF}
+.m.wait{color:var(--mut)}
+.m.wait::after{content:"";display:inline-block;width:1em;animation:dots 1.2s steps(4) infinite;overflow:hidden;vertical-align:bottom}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.ask .btn.mic{min-width:46px;padding:0 12px}
+.ask .btn.mic.rec{background:var(--r);border-color:transparent;animation:pulse 1.2s infinite}
+.ask input{flex:1}
+.aihint{margin-top:16px}
+/* қосымшаны орнату */
+.install{display:none}
+.install.show{display:inline-flex}
+.install{white-space:nowrap}.install .sh{display:none}
+@media(max-width:1020px){.install.show{margin-left:auto}.install.show~.burger{margin-left:0}}
+@media(max-width:600px){.install .lg{display:none}.install .sh{display:inline}}
+.iosnote{display:none;margin-top:10px}
+.iosnote.show{display:block}
+body.printing .fab,body.printing .drawer{display:none!important}
+</style>
+</head>
+<body>
+<div id="gate" role="dialog" aria-modal="true" aria-label="UrbanPlan AI — кіру" hidden></div>
+<nav aria-label="Негізгі мәзір">
+ <div class="wrap">
+  <a class="logo" href="#home"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7C3AED"/><stop offset="1" stop-color="#EF4444"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lg)"/><path d="M8 23V13l5-3v13M15 23V8l5 3v12M22 23v-7l3 2v5" stroke="#fff" stroke-width="2" fill="none" stroke-linejoin="round"/></svg>UrbanPlan AI</a>
+  <button class="btn sm" id="userbtn" type="button" hidden title="Профиль"></button>
+  <button class="btn sm install" id="install" title="UrbanPlan AI қосымшасын телефонға немесе компьютерге орнату">⤓ <span class="lg">Қосымшаны орнату</span><span class="sh">Орнату</span></button>
+  <button class="btn sm burger" id="burger" aria-expanded="false" aria-controls="links">Мәзір</button>
+  <div class="links" id="links">
+   <a href="#home" data-nav="home">Басты бет</a><a href="#check" data-nav="check">Тексергіш</a><a href="#material" data-nav="material">Материал таңдау</a><a href="#catalog" data-nav="catalog">Каталог</a><a href="#help" data-nav="help">Анықтама</a><a href="#sources" data-nav="sources">Дереккөздер</a>
+  </div>
+ </div>
+</nav>
+
+<!-- ================= БАСТЫ БЕТ ================= -->
+<main class="page" data-page="home">
+<header class="hero">
+ <div class="wrap">
+  <div>
+   <h1>Жобаңыз нормаға сай ма? Бір минутта біліңіз</h1>
+   <p class="lead">Квартал немесе ғимарат параметрлерін енгізіңіз — жүйе оларды ҚР қала құрылысы, сейсмика және өрт қауіпсіздігі нормаларымен салыстырып, қатені және түзету жолын көрсетеді.</p>
+   <div class="cta"><a class="btn pri big" href="#check">Тексеруді бастау →</a><a class="btn" href="#catalog">Фасадтар каталогы</a></div>
+   <div class="chips"><span class="chip">Тіркелусіз</span><span class="chip">13 норма тексерісі</span><span class="chip">PDF-тен толтыру</span><span class="chip">Телефонға қосымша (PWA)</span><span class="chip">ЖИ-көмекші (Claude)</span></div>
+  </div>
+  <svg class="city" id="city" viewBox="0 0 640 470" role="img" aria-label="Изометриялық квартал: жасыл аймақ, ғимараттар және норма бұзылған жердің қызыл белгісі"></svg>
+ </div>
+</header>
+
+<section class="band">
+ <div class="wrap">
+  <h2>Сайт не істейді</h2>
+  <div class="grid">
+   <a class="card link" href="#check"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 12l5 5L20 6"/></svg></div><h3>Тексергіш</h3><p>13 параметр → 9 негізгі норма (+4 қосымша). ✓/✗, % сәйкестік, түзету жолы санмен. PDF-тен толтыру, 3D көлем.</p></a>
+   <a class="card link" href="#material"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/></svg></div><h3>Материал таңдау</h3><p>Сейсмика, қабат және мақсат бойынша конструктивтік жүйелердің рейтингі.</p></a>
+   <a class="card link" href="#catalog"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg></div><h3>Каталог</h3><p>26 фасад (ашық лицензия) және нормалардың 6 сызбасы.</p></a>
+   <a class="card link" href="#help"><div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></div><h3>Анықтама</h3><p>43 жазбалы база, іздеу, ЖИ-көмекші (Claude), кеңестер және FAQ.</p></a>
+  </div>
+ </div>
+</section>
+
+<section class="band alt">
+ <div class="wrap two">
+  <div>
+   <h2>Мәселе</h2>
+   <p class="lead">Бір кварталдың жобасы бірнеше құжатқа қатар сай болуы керек. Талаптар әр кітаптың әр кестесінде, сондықтан жобалаушы оларды қолмен салыстырады, ал қате көбіне сараптамада ғана табылады.</p>
+   <p class="lead">Сейсмикалық аймақтарда (Алматы — 9 балл) қабаттылық пен тігіс қатесі тұрғындар қауіпсіздігіне тікелей әсер етеді.</p>
+  </div>
+  <div class="panel">
+   <h3>Тексергіштегі ережелер, топтар бойынша</h3>
+   <div class="bars" id="bars"></div>
+   <p class="note">Қызыл — адам қауіпсіздігіне тікелей әсер ететін топтар.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="presentation">
+ <div class="wrap">
+  <h2>Жоба презентациясы</h2>
+  <p class="lead">7 слайд. Сырғытыңыз немесе слайдты басып, толық экранда ашыңыз.</p>
+  <div class="deck" id="deck"></div>
+  <div class="deckbar"><button class="btn sm" id="dp">← Алдыңғы</button><span class="note" id="dn" style="margin:0">1 / 7</span><button class="btn sm" id="dnx">Келесі →</button></div>
+  <div class="grid" style="margin-top:28px">
+   <a class="card link" href="#reviews"><h3>Пікірлер →</h3><p>Пайдаланушылардың пікірін оқыңыз немесе өзіңіздікін қалдырыңыз.</p></a>
+   <div class="card"><h3>Команда: Smart Urban AI</h3><p>Берік Бекнұр — капитан; Әлібек Абылай — әзірлеуші; Таңатұлы Нұрсұлтан — ЖИ мен база; Фазыл Нұрдаулет — тестілеу.</p></div>
+  </div>
+ </div>
+</section>
+</main>
+
+<!-- ================= ТЕКСЕРГІШ ================= -->
+<main class="page" data-page="check">
+<section class="band first">
+ <div class="wrap">
+  <h1 class="h2">Тексергіш</h1>
+  <p class="lead">Үйіңіздің деректерін қарапайым сөзбен жазыңыз — калькулятор мәтіннен сандарды өзі тауып, ҚР нормалары бойынша бірден тексереді.</p>
+  <div class="ctabs" role="tablist"><button class="btn on" role="tab" aria-selected="true" data-ct="calc">✦ Калькулятор: үйді сипаттап жазыңыз</button><button class="btn" role="tab" aria-selected="false" data-ct="ai">Файлды тексеру (PDF / DXF)</button></div>
+
+  <div id="ct-ai" hidden>
+   <div class="aiwrap">
+    <form class="panel" id="aiform">
+     <div class="drop" id="drop" tabindex="0" role="button" aria-label="Файл таңдау немесе осында сүйреп әкелу">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#C4B5FD" stroke-width="1.6" aria-hidden="true"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>
+      <b>Файлды осында салыңыз немесе басып таңдаңыз</b>
+      <span class="note">PDF (АР, ГП, КЖ, ПЗ — сызба немесе түсіндірме жазба), DXF (AutoCAD), сызбаның суреті (JPG/PNG). 3 файлға дейін.</span>
+      <input type="file" id="aifile" multiple accept=".pdf,.dxf,.dwg,image/*,application/pdf" hidden>
+     </div>
+     <ul class="flist" id="flist"></ul>
+     <label class="blk">Жоба туралы немесе сұрағыңыз (міндетті емес)<textarea id="ainote" rows="3" maxlength="2000" placeholder="Мысалы: Алматы, 12 қабатты тұрғын үй, монолит қаңқа. Әсіресе өрт қауіпсіздігі мен эвакуацияны тексеріңіз."></textarea></label>
+     <div class="form two-col">
+      <label>Нысан түрі<select id="aiobj"><option value="">ЖИ өзі анықтасын</option><option>Көппәтерлі тұрғын үй</option><option>Жеке тұрғын үй</option><option>Тұрғын квартал / бас жоспар (ГП)</option><option>Қоғамдық ғимарат</option><option>Өндірістік ғимарат</option></select></label>
+      <label>Қала / аудан<input id="aicity" list="cities" placeholder="мысалы: Алматы"><datalist id="cities"><option>Алматы</option><option>Астана</option><option>Шымкент</option><option>Қарағанды</option><option>Ақтөбе</option><option>Тараз</option><option>Талдықорған</option><option>Өскемен</option><option>Орал</option><option>Атырау</option><option>Ақтау</option><option>Павлодар</option><option>Қостанай</option><option>Түркістан</option></datalist></label>
+     </div>
+     <label class="chk"><input type="checkbox" id="aiweb" checked> ҚР нормаларын ресми базалардан да іздеу (adilet.zan.kz, zakon.kz, egfntd.kz т.б.) — ұзағырақ (1–3 мин), бірақ толығырақ</label>
+     <div class="cta" style="margin-bottom:0"><button class="btn pri big" id="aigo" type="submit" disabled>ЖИ-мен тексеру</button><button class="btn" type="button" id="aidemo">Мысал DXF-пен көру</button></div>
+     <p class="note" style="margin:10px 0 0">Файл талдау үшін ЖИ қызметіне (Anthropic Claude) жіберіледі және сайтта сақталмайды. Құпия жобаларды жүктемеңіз. Нәтиже — кеңес, ол мемлекеттік сараптаманы алмастырмайды.</p>
+    </form>
+    <div class="panel aiside">
+     <h3 style="margin-top:0">ЖИ-сарапшы не істейді</h3>
+     <ol class="steps">
+      <li><b>Файлды оқиды:</b> PDF беттерін (сызба мен мәтін), DXF-тегі қабаттарды, өлшемдерді, жазуларды және контурлардың ауданын.</li>
+      <li><b>ҚР нормалары бойынша тексереді:</b> бас жоспар, сейсмика, өрт қауіпсіздігі, эвакуация, тұрғын үй, МГН қолжетімділігі. Біздің база + ресми нормативтік сайттар.</li>
+      <li><b>Жетіспейтінін айтады:</b> файлда жоқ параметрлерді тізіп, оларды қайдан алу керегін көрсетеді.</li>
+      <li><b>Түзету жолын береді:</b> нақты не өзгерту керек, қаншаға — қауіп деңгейі бойынша.</li>
+      <li><b>DXF-те көрсетеді:</b> қате орындарын сызбада қызыл белгімен көрсетеді және белгіленген DXF-ті AutoCAD-та ашуға береді.</li>
+     </ol>
+     <p class="note">DWG файлы: AutoCAD-та <b>Файл → Сохранить как → DXF</b> (SAVEAS → DXF) жасап, DXF жүктеңіз.</p>
+    </div>
+   </div>
+   <div class="panel" id="aiprog" hidden aria-live="polite"><div class="progh"><span class="spin" aria-hidden="true"></span><b id="aistage">Файл дайындалуда…</b><button class="btn sm" type="button" id="aistop">Тоқтату</button></div><ul class="plog" id="plog"></ul></div>
+   <div id="aires" hidden></div>
+  </div>
+
+  <div id="ct-calc">
+   <form class="panel aifill" id="fillform">
+    <h3 style="margin:0 0 6px">✦ Үйді сипаттаңыз — калькулятор өзі толтырып, тексереді</h3>
+    <p class="note" style="margin:0 0 10px">Қазақша немесе орысша. Әр шаманы атымен және өлшем бірлігімен жазыңыз (мысалы: «өрт жолының ені 4 м»). Бұл нұсқада мәтінді ЖИ емес, қарапайым ережелер оқиды.</p>
+    <div class="fillrow"><textarea id="fdesc" rows="4" maxlength="3000" placeholder="Мысалы: Алматыда 12 қабатты монолитті тұрғын үй, қабат биіктігі 3 м, учаске 1,2 га, оның 0,25 га көгал. Көрші үйге дейін 18 м, өрт жолының ені 4 м, қабырғадан 6 м. Балалар алаңы терезеден 15 м, қоқыс контейнерлері 25 м. Отқа төзімділік II, тігіс 150 мм, лифт бар."></textarea>
+     <button class="btn mic" id="fmic" type="button" aria-label="Дауыспен айту" title="Дауыспен айту" hidden>🎤</button></div>
+    <div class="cta" style="margin:12px 0 0"><button class="btn pri" type="submit" id="fgo">Толтырып тексеру</button><button class="btn sm" type="button" id="fex">Мысал мәтін</button></div>
+    <div id="fmsg" class="note" aria-live="polite"></div>
+   </form>
+
+  <div class="panel pdfbox">
+   <div class="pdfrow">
+    <div><h3 style="margin:0 0 4px">немесе PDF-тен толтыру</h3><p class="note" style="margin:0">Файл серверге жіберілмейді — мәтін тек сіздің браузеріңізде оқылады (pdf.js).</p></div>
+    <label class="btn file">PDF таңдау<input type="file" id="pdf" accept=".pdf,.dwg,application/pdf" hidden></label>
+   </div>
+   <div id="pdfmsg" class="note" aria-live="polite"></div>
+  </div>
+
+  <div class="checker">
+   <form class="panel" id="form" novalidate>
+    <div class="presets"><button type="button" class="btn sm" data-p="0">Мысал: Алматы, 9 балл</button><button type="button" class="btn sm" data-p="1">Мысал: Орал, 6 балл</button><button type="button" class="btn sm" data-p="2">Тазалау</button></div>
+    <div class="form">
+     <h3>Аумақ</h3>
+     <label>Нысан түрі<select id="obj"><option value="q">Тұрғын квартал</option><option value="b">Жеке ғимарат учаскесі</option></select></label>
+     <label>Аумақ ауданы, га<input id="area" type="number" step="0.01" min="0.01" inputmode="decimal"></label>
+     <label>Көгалдандырылған аумақ, га<input id="green" type="number" step="0.01" min="0" inputmode="decimal"></label>
+     <h3>Ғимарат және сейсмика</h3>
+     <label>Қабат саны<input id="st" type="number" min="1" max="60" inputmode="numeric"></label>
+     <label>Қабат биіктігі, м<input id="fh" type="number" step="0.1" min="2.5" inputmode="decimal"></label>
+     <label>Құрылымдық жүйе<select id="sys"><option value="brick">Кірпіш (тас) қалау</option><option value="frame">Монолитті темірбетон қаңқа</option><option value="panel">Ірі панельді</option></select></label>
+     <label>Сейсмикалық балл<select id="seis"><option>6</option><option>7</option><option>8</option><option>9</option></select></label>
+     <label>Антисейсмикалық тігіс, мм<input id="joint" type="number" min="0" inputmode="numeric"></label>
+     <h3>Өрт және арақашықтық</h3>
+     <label>Отқа төзімділік дәрежесі<select id="fc"><option>I</option><option>II</option><option>III</option><option>IV</option><option>V</option></select></label>
+     <label>Ғимараттар арасы, м<input id="dist" type="number" step="0.5" min="0" inputmode="decimal"></label>
+     <label>Өрт өту жолының ені, м<input id="lane" type="number" step="0.1" min="0" inputmode="decimal"></label>
+     <label>Өту жолынан қабырғаға, м<input id="wall" type="number" step="0.5" min="0" inputmode="decimal"></label>
+     <h3>Аула</h3>
+     <label>Балалар алаңынан терезеге, м<input id="play" type="number" step="0.5" min="0" inputmode="decimal"></label>
+     <label>Контейнерлерден терезеге, м<input id="waste" type="number" step="0.5" min="0" inputmode="decimal"></label>
+     <details class="extra"><summary>Қосымша 4 тексеріс (міндетті емес)</summary>
+      <div class="form" style="margin-top:10px">
+       <label>Ересектер демалыс алаңынан терезеге, м<input id="rest" type="number" step="0.5" min="0" inputmode="decimal" placeholder="бос — тексерілмейді"></label>
+       <label>Ашық автотұрақтан терезеге, м<input id="park" type="number" step="0.5" min="0" inputmode="decimal" placeholder="бос — тексерілмейді"></label>
+       <label>Лифт бар ма<select id="lift"><option value="">— тексерілмейді</option><option value="1">Иә</option><option value="0">Жоқ</option></select></label>
+       <label>Бөлме биіктігі (еден — төбе), м<input id="ceil" type="number" step="0.05" min="2" inputmode="decimal" placeholder="бос — тексерілмейді"></label>
+      </div>
+      <p class="note">Бұл тексерістердің мәндері «тексеру қажет» деп белгіленген: нақты жобада қолданыстағы норманы қараңыз.</p>
+     </details>
+     <h3>3D көлем үшін</h3>
+     <label>Ғимараттың құрылыс ауданы (табан), м²<input id="foot" type="number" min="20" step="10" inputmode="numeric"></label>
+    </div>
+    <div class="cta" style="margin-bottom:0"><button class="btn pri big" type="submit">Нормаларға сәйкестігін тексеру</button></div>
+   </form>
+   <div>
+    <div class="panel" id="out" aria-live="polite"></div>
+    <div class="panel" style="margin-top:16px">
+     <h3 style="margin-top:0">3D көлем</h3>
+     <p class="note" style="margin-top:0">Саусақпен немесе тінтуірмен айналдырыңыз. Ғимарат, көрші ғимарат және өрт өту жолы енгізілген мәндер бойынша салынады.</p>
+     <div class="three" id="three"><span class="note" id="threemsg">3D жүктелуде…</span></div>
+    </div>
+   </div>
+  </div>
+  <p class="note">Шекті мәндер оқу прототипі үшін жеңілдетілген. Нәтиже сараптаманы алмастырмайды.</p>
+  </div>
+ </div>
+</section>
+</main>
+
+<!-- ================= МАТЕРИАЛ ТАҢДАУ ================= -->
+<main class="page" data-page="material">
+<section class="band first">
+ <div class="wrap">
+  <h1 class="h2">Материал таңдау</h1>
+  <p class="lead">Сейсмикалықты, қабат санын және мақсатты таңдаңыз — конструктивтік жүйелердің рейтингін себептері мен шектеулерімен көресіз.</p>
+  <div class="checker">
+   <form class="panel" id="mform">
+    <div class="form">
+     <label>Сейсмикалық балл<select id="m_seis"><option>6</option><option>7</option><option>8</option><option selected>9</option></select></label>
+     <label>Қабат саны<input id="m_st" type="number" min="1" max="40" value="5" inputmode="numeric"></label>
+     <label>Мақсаты<select id="m_use"><option value="res">Тұрғын үй</option><option value="pub">Қоғамдық ғимарат (мектеп, кеңсе)</option><option value="ind">Өндірістік / қойма</option></select></label>
+    </div>
+    <div class="cta" style="margin-bottom:0"><button class="btn pri" type="submit">Рейтингті көрсету</button></div>
+    <p class="note">Ережелер детерминирленген, ҚР ҚЖ 2.03-30-2017* рухында жеңілдетілген. Сан белгісіз жерде «нақты жобада қолданыстағы норманы тексеріңіз» деп жазылады.</p>
+   </form>
+   <div class="panel" id="mout" aria-live="polite"></div>
+  </div>
+ </div>
+</section>
+</main>
+
+<!-- ================= КАТАЛОГ ================= -->
+<main class="page" data-page="catalog">
+<section class="band first">
+ <div class="wrap">
+  <h1 class="h2">Каталог</h1>
+  <div class="tabs" role="tablist"><button class="btn sm on" role="tab" data-tab="fac" aria-selected="true">Фасадтар (26)</button><button class="btn sm" role="tab" data-tab="nrm" aria-selected="false">Нормаларға арналған суреттер (6)</button></div>
+  <div id="tab-fac">
+   <div class="filters">
+    <div class="cats" id="fcat" aria-label="Санат"></div>
+    <div class="cats" id="fmat" aria-label="Материал"></div>
+   </div>
+   <p class="note" id="fcount"></p>
+   <div class="fgrid" id="fgrid"></div>
+   <p class="note">Барлық фотолар Wikimedia Commons-тан, ашық лицензиялармен (CC BY, CC BY-SA, CC0, Public domain). Автор мен лицензия әр карточкада көрсетілген; фотолар сығылған, өзгертілмеген.</p>
+  </div>
+  <div id="tab-nrm" hidden>
+   <p class="lead">Нормалардың сызбалары. Басыңыз — толық экранда ашылады.</p>
+   <div class="gal" id="gal"></div>
+  </div>
+ </div>
+</section>
+</main>
+
+<!-- ================= АНЫҚТАМА ================= -->
+<main class="page" data-page="help">
+<section class="band first">
+ <div class="wrap">
+  <h1 class="h2">Анықтама</h1>
+  <div class="subnav"><a href="#help" data-go="s-search">Іздеу</a><a href="#help" data-go="s-ask">Ассистент</a><a href="#help" data-go="s-tips">Кеңестер</a><a href="#help" data-go="s-faq">FAQ</a><a href="#help" data-go="s-rev">Пікірлер</a></div>
+  <div id="s-search">
+   <h2>Нормаларды іздеу</h2>
+   <div class="search"><input id="q" type="search" placeholder="Мысалы: тігіс, өту жолы, 9 балл" aria-label="Білім базасынан іздеу"><button class="btn pri" id="qbtn">Іздеу</button></div>
+   <div class="cats" id="cats"></div>
+   <div class="res" id="res"></div>
+  </div>
+ </div>
+</section>
+<section class="band alt" id="s-ask">
+ <div class="wrap two">
+  <div>
+   <h2>Ассистент</h2>
+   <p class="lead">ЖИ-көмекші (Claude) еркін сұрақтарға жауап береді, бірақ сандарды тек біздің 43 жазбалы базадан алады және әр жауапта дереккөзді көрсетеді. Тексергіштегі нәтижеңізді біледі — «менің жобамда нені бірінші түзету керек?» деп сұраңыз. Интернет болмаса, база бойынша жергілікті іздеу жұмыс істейді.</p>
+   <p class="note aihint">Чатты кез келген беттен ашуға болады: оң жақ төмендегі «ЖИ-көмекші» батырмасы. 🎤 — дауыспен сұрау.</p>
+   <div class="sugg" id="sugg"></div>
+  </div>
+  <div class="panel chat" id="chatpanel">
+   <header><span class="dot"></span><b>UrbanPlan ЖИ-көмекші</b><span class="aimode" id="aimode">База + ЖИ</span><span class="tools"><button class="btn sm" id="chatclr" type="button" title="Чатты тазалау">Тазалау</button><button class="btn sm" id="chatx" type="button" aria-label="Чатты жабу">✕</button></span></header>
+   <div class="msgs" id="msgs" aria-live="polite"><div class="m a">Сәлеметсіз бе! Мен — UrbanPlan ЖИ-көмекшісімін. Норма, сейсмика, өрт қауіпсіздігі немесе жобаңыздың нәтижесі туралы сұраңыз. Қазақша, орысша немесе ағылшынша жаза аласыз.</div></div>
+   <form class="ask" id="ask"><input id="aq" placeholder="Сұрағыңыз..." aria-label="Ассистентке сұрақ" autocomplete="off" maxlength="1500"><button class="btn mic" id="mic" type="button" aria-label="Дауыспен сұрау" title="Дауыспен сұрау" hidden>🎤</button><button class="btn pri" type="submit">Жіберу</button></form>
+  </div>
+ </div>
+</section>
+<section class="band" id="s-tips">
+ <div class="wrap two">
+  <div><h2>Кеңестер</h2><div class="grid" style="margin-top:0" id="tipcards"></div></div>
+  <div class="panel"><h3>Тапсыру алдындағы чек-парақ</h3><ul class="check" id="check"></ul><p class="note" id="checkn"></p></div>
+ </div>
+</section>
+<section class="band alt" id="s-faq">
+ <div class="wrap" style="max-width:900px"><h2>Жиі қойылатын сұрақтар</h2><div id="faqs" style="margin-top:18px"></div></div>
+</section>
+<section class="band" id="s-rev">
+ <div class="wrap two">
+  <div>
+   <h2>Пікірлер</h2>
+   <p class="lead">Сайтты қолданған адамдардың пікірлері. Жаңа пікір бірден жарияланбайды: команда оны қарап шығып, қолмен қосады.</p>
+   <div class="rlist" id="rlist"><p class="note">Пікірлер жүктелуде…</p></div>
+  </div>
+  <form class='panel' id='rform' method='POST' name='reviews'>
+   <input type="hidden" name="form-name" value="reviews">
+   <p class="hp"><label>Бұл өрісті толтырмаңыз <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+   <h3 style="margin-top:0">Пікір қалдыру</h3>
+   <div class="form">
+    <label>Атыңыз (міндетті емес)<input name="name" maxlength="60" autocomplete="name"></label>
+    <label>Рөліңіз / мамандығыңыз (міндетті емес)<input name="role" maxlength="80" placeholder="мысалы: «Қала құрылысы» студенті"></label>
+   </div>
+   <p class="slab" id="slab">Баға</p><fieldset class="stars" aria-labelledby="slab">
+    <input type="radio" name="rating" id="r5" value="5" checked><label for="r5" title="5 жұлдыз">★</label><input type="radio" name="rating" id="r4" value="4"><label for="r4" title="4 жұлдыз">★</label><input type="radio" name="rating" id="r3" value="3"><label for="r3" title="3 жұлдыз">★</label><input type="radio" name="rating" id="r2" value="2"><label for="r2" title="2 жұлдыз">★</label><input type="radio" name="rating" id="r1" value="1"><label for="r1" title="1 жұлдыз">★</label>
+   </fieldset>
+   <label>Пікіріңіз (міндетті)<textarea name="text" id="rtext" rows="5" required minlength="10" maxlength="1500" placeholder="Не ұнады, не қиын болды, не қосу керек?"></textarea></label>
+   <label class="chk"><input type="checkbox" name="publish_name" value="иә"> Атымды жариялауға рұқсат беремін</label>
+   <div class="cta" style="margin-bottom:0"><button class="btn pri" type="submit">Пікірді жіберу</button></div>
+   <p class="note" id="rmsg" aria-live="polite"></p>
+  </form>
+ </div>
+</section>
+</main>
+
+<!-- ================= ДЕРЕККӨЗДЕР ================= -->
+<main class="page" data-page="sources">
+<section class="band first">
+ <div class="wrap two">
+  <div>
+   <h1 class="h2">Дереккөздер</h1>
+   <ol class="src">
+    <li>ҚР ҚН 3.01-01-2013 «Қала құрылысы. Қалалық және ауылдық елді мекендерді жоспарлау және құрылыс салу».</li>
+    <li>ҚР ҚЖ 2.03-30-2017* (СП РК 2.03-30-2017*) «Сейсмикалық аймақтардағы құрылыс». <a href="https://kazniisa.kz/wp-content/uploads/2023/04/СП-РК-2.03-30-2017-Строительство-в-сейсмических-зонах-изм86-1.pdf">kazniisa.kz</a></li>
+    <li>СП РК 2.03-31-2020 — Алматы аумағын сейсмикалық микроаудандастыруды ескеріп салу.</li>
+    <li>ҚР ТЖМ 17.08.2021 № 405 бұйрығы, «Өрт қауіпсіздігіне қойылатын жалпы талаптар» техникалық регламенті. <a href="https://adilet.zan.kz/rus/docs/V2100024045">adilet.zan.kz</a></li>
+    <li>СН РК 2.02-01-2019 және СП РК 2.02-101-2014 «Ғимараттар мен құрылыстардың өрт қауіпсіздігі».</li>
+    <li>СН РК 3.02-01-2018 «Здания жилые многоквартирные» (Құрылыс істері комитетінің 12.06.2018 № 131-нқ бұйрығы). Қосымша тексерістердегі мәндер — тексеру қажет. <a href="https://zakon.uchet.kz/rus/docs/V1800017157">zakon.uchet.kz</a></li>
+    <li>СНиП РК 3.01-01-2008 — 2018 жылдан күшін жойған, тек тарихи салыстыру үшін. <a href="https://prg.kz/document?doc_id=30503178">prg.kz</a></li>
+   </ol>
+  </div>
+  <div class="panel">
+   <h3>Маңызды ескерту</h3>
+   <p>UrbanPlan AI — «Жасанды интеллект негіздері» пәнінің оқу прототипі. Шекті мәндер жеңілдетілген, «тексеру қажет» белгісі бар мәндер расталмаған. Нәтиже лицензиясы бар маман мен мемлекеттік сараптаманы алмастырмайды.</p>
+   <h3>Фото дереккөздері</h3>
+   <p>Каталогтағы 26 фото — Wikimedia Commons, ашық лицензиялар. Толық тізім: <a href="#catalog">Каталог</a> бөлімінде әр карточкада.</p>
+  </div>
+ </div>
+</section>
+</main>
+
+<footer><div class="wrap"><span>© 2026 Smart Urban AI · UrbanPlan AI · РПЗС-25-5 · КазГАСА · «Жасанды интеллект негіздері» пәнінің оқу прототипі</span><span class="flinks"><a href="#reviews">Пікірлер</a> · <a href="#home">Басты бетке ↑</a></span></div></footer>
+
+<button class="fab" id="fab" aria-controls="drawer" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M9 10h.01M12 10h.01M15 10h.01" stroke-linecap="round" stroke-width="3"/></svg><span>ЖИ-көмекші</span></button>
+<div class="drawer" id="drawer" role="dialog" aria-label="ЖИ-көмекші" hidden></div>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Суретті толық экранда қарау">
+ <button class="btn sm x" id="lbx">Жабу ✕</button>
+ <div class="img" id="lbimg"></div>
+ <p id="lbcap"></p>
+ <div class="bar2"><button class="btn sm" id="lbp">← Алдыңғы</button><button class="btn sm" id="lbn">Келесі →</button></div>
+</div>
+
+<div id="printrep" aria-hidden="true"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- беттер (hash-маршрут) ---------- */
+const PAGES=['home','check','material','catalog','help','sources'];
+const links=$('#links'),burger=$('#burger');
+burger.onclick=()=>{const o=links.classList.toggle('open');burger.setAttribute('aria-expanded',o)};
+function route(){let h=(location.hash||'#home').slice(1);const toRev=h==='reviews';if(toRev)h='help';const pg=PAGES.includes(h)?h:'home';
+ document.querySelectorAll('.page').forEach(p=>p.hidden=p.dataset.page!==pg);
+ links.querySelectorAll('a').forEach(a=>a.classList.toggle('on',a.dataset.nav===pg));
+ links.classList.remove('open');burger.setAttribute('aria-expanded',false);window.scrollTo(0,0);
+ if(pg==='check'&&window.up3d)setTimeout(()=>window.up3d(read()),60);if(toRev)setTimeout(()=>document.getElementById('s-rev').scrollIntoView(),50)}
+window.addEventListener('hashchange',route);
+document.querySelectorAll('[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();document.getElementById(a.dataset.go).scrollIntoView({behavior:'smooth'})});
+
+/* ---------- басты сурет: изометриялық квартал ---------- */
+const P=(x,y,z)=>[320+(x-y)*28,150+(x+y)*14-z];
+const poly=(pts,f,o='')=>`<polygon points="${pts.map(p=>p.join(',')).join(' ')}" fill="${f}" ${o}/>`;
+function box(x,y,w,d,h,top,left,right){const a=P(x,y,h),b=P(x+w,y,h),c=P(x+w,y+d,h),e=P(x,y+d,h);
+ let s=poly([P(x,y+d,0),P(x+w,y+d,0),c,e],left)+poly([P(x+w,y,0),P(x+w,y+d,0),c,b],right)+poly([a,b,c,e],top);
+ for(let k=12;k<h-8;k+=15){for(let i=0.2;i<w-0.25;i+=0.45){if(Math.random()<.6)s+=poly([P(x+i,y+d,k),P(x+i+.22,y+d,k),P(x+i+.22,y+d,k+8),P(x+i,y+d,k+8)],'#FDE68A','opacity=".8"')}
+  for(let j=0.2;j<d-0.25;j+=0.45){if(Math.random()<.35)s+=poly([P(x+w,y+j,k),P(x+w,y+j+.22,k),P(x+w,y+j+.22,k+8),P(x+w,y+j,k+8)],'#FCA5A5','opacity=".55"')}}
+ return s}
+let c=`<defs><linearGradient id="gnd" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#241446"/><stop offset="1" stop-color="#140C2A"/></linearGradient><radialGradient id="glow"><stop stop-color="#EF4444" stop-opacity=".9"/><stop offset="1" stop-color="#EF4444" stop-opacity="0"/></radialGradient></defs>`;
+c+=poly([P(0,0,0),P(10,0,0),P(10,10,0),P(0,10,0)],'url(#gnd)','stroke="#4C1D95" stroke-width="1.5"');
+for(let i=1;i<10;i++){c+=`<line x1="${P(i,0,0)[0]}" y1="${P(i,0,0)[1]}" x2="${P(i,10,0)[0]}" y2="${P(i,10,0)[1]}" stroke="#7C3AED" stroke-opacity=".12"/><line x1="${P(0,i,0)[0]}" y1="${P(0,i,0)[1]}" x2="${P(10,i,0)[0]}" y2="${P(10,i,0)[1]}" stroke="#7C3AED" stroke-opacity=".12"/>`}
+c+=poly([P(5.6,5.6,0),P(9.4,5.6,0),P(9.4,9.4,0),P(5.6,9.4,0)],'#065F46','opacity=".85"');
+for(const[t,u]of[[6.3,6.4],[7.6,6.1],[8.7,7.2],[6.4,8.5],[7.9,8.6],[8.8,8.9],[7.1,7.4]]){const p=P(t,u,0);c+=`<ellipse cx="${p[0]}" cy="${p[1]}" rx="9" ry="4.5" fill="#000" opacity=".3"/><circle cx="${p[0]}" cy="${p[1]-12}" r="10" fill="#10B981"/><circle cx="${p[0]-3}" cy="${p[1]-15}" r="4" fill="#6EE7B7" opacity=".7"/>`}
+c+=box(0.6,0.6,1.8,4.2,150,'#A78BFA','#5B21B6','#3B0F7A');
+c+=box(3.2,0.6,1.6,1.6,92,'#C4B5FD','#6D28D9','#4C1D95');
+c+=box(6,0.6,3.4,1.6,64,'#A78BFA','#5B21B6','#3B0F7A');
+c+=box(0.6,6.4,1.6,3,104,'#C4B5FD','#6D28D9','#4C1D95');
+c+=box(3,6.6,1.6,2.8,58,'#A78BFA','#5B21B6','#3B0F7A');
+const a1=P(2.4,2.7,0),a2=P(3.2,2.7,0);
+c+=`<line x1="${a1[0]}" y1="${a1[1]}" x2="${a2[0]}" y2="${a2[1]}" stroke="#EF4444" stroke-width="3" stroke-dasharray="5 4"/>`;
+const pz=P(2.8,1.6,0);c+=`<circle cx="${pz[0]}" cy="${pz[1]}" r="38" fill="url(#glow)" class="pulse"/><circle cx="${pz[0]}" cy="${pz[1]}" r="7" fill="#EF4444"/>`;
+const tag=(x,y,t,col)=>`<g><rect x="${x}" y="${y}" width="${t.length*7.4+22}" height="30" rx="10" fill="rgba(15,10,31,.85)" stroke="${col}"/><text x="${x+11}" y="${y+20}" fill="#F8FAFC" font-family="Inter" font-size="13" font-weight="600">${t}</text></g>`;
+c+=`<line x1="${pz[0]}" y1="${pz[1]}" x2="${pz[0]+70}" y2="${pz[1]-110}" stroke="#EF4444"/>`+tag(pz[0]+40,pz[1]-142,'✗ 14 м < 20 м','#EF4444');
+const pg=P(7.5,7.5,0);c+=`<line x1="${pg[0]}" y1="${pg[1]-10}" x2="${pg[0]+80}" y2="${pg[1]+40}" stroke="#34D399"/>`+tag(pg[0]+30,pg[1]+40,'✓ жасыл аймақ 27%','#34D399');
+const pt=P(1.5,1.5,150);c+=`<line x1="${pt[0]}" y1="${pt[1]}" x2="${pt[0]-60}" y2="${pt[1]-40}" stroke="#A78BFA"/>`+tag(Math.max(4,pt[0]-200),pt[1]-72,'12 қабат · 9 балл','#A78BFA');
+$('#city').innerHTML=c;
+
+
+
+/* ---------- инфографика ---------- */
+const groups=[['Өрт қауіпсіздігі',3,1],['Сейсмика',2,1],['Аула алаңдары',3,0],['Тұрмыстық арақашықтық',1,0],['Көгалдандыру',1,0],['Қосымша (тексеру қажет)',3,0]];
+$('#bars').innerHTML=groups.map(g=>`<div class="bar"><span>${g[0]}</span><i class="${g[2]?'r':''}" style="width:${g[1]/3*100}%"></i><em>${g[1]}</em></div>`).join('');
+
+/* ---------- тексергіш ---------- */
+const LIM={brick:{7:5,8:4,9:3},frame:{7:16,8:12,9:9},panel:{7:16,8:12,9:9}},FD={I:6,II:6,III:8,IV:10,V:15};
+const PRE=[{obj:'q',area:4.2,green:.76,st:12,fh:3,sys:'frame',seis:9,joint:180,fc:'II',dist:14,lane:3.5,wall:6,play:9,waste:15,rest:'',park:'',lift:'',ceil:'',foot:900},
+ {obj:'q',area:3,green:.95,st:9,fh:3,sys:'panel',seis:6,joint:0,fc:'I',dist:24,lane:4.5,wall:7,play:15,waste:25,rest:'',park:'',lift:'',ceil:'',foot:1100},
+ {obj:'q',area:1,green:0,st:1,fh:3,sys:'frame',seis:6,joint:0,fc:'I',dist:0,lane:0,wall:0,play:0,waste:0,rest:'',park:'',lift:'',ceil:'',foot:200}];
+const ids=['obj','area','green','st','fh','sys','seis','joint','fc','dist','lane','wall','play','waste'],opt=['rest','park','lift','ceil'];
+const fill=p=>{[...ids,...opt,'foot'].forEach(k=>{const el=$('#'+k);el.value=p[k];el.classList.remove('miss','auto')});$('#pdfmsg').textContent=''};
+const read=()=>{const o={_na:new Set()};ids.forEach(k=>{const v=$('#'+k).value;if(!['obj','sys','fc','seis'].includes(k)&&String(v).trim()==='')o._na.add(k);o[k]=['obj','sys','fc'].includes(k)?v:parseFloat(v)||0});opt.forEach(k=>{const v=$('#'+k).value;o[k]=v===''?null:(k==='lift'?v:parseFloat(v))});o.foot=parseFloat($('#foot').value)||400;return o};
+const OK='ok',W='warn',B='bad',NA='na',lab={ok:'✓ Сәйкес',warn:'! Шекаралық',bad:'✗ Бұзушылық',na:'— Дерек жоқ'};
+const DEPS={'Көгалдандыру үлесі':['area','green'],'Қабаттылық (сейсмика)':['st'],'Антисейсмикалық тігіс':['st','fh','joint'],'Өртке қарсы арақашықтық':['dist'],'Тұрмыстық арақашықтық':['dist','st'],'Өрт өту жолының ені':['lane','st','fh'],'Өту жолынан қабырғаға':['wall','st','fh'],'Балалар алаңы — терезе':['play'],'Қалдық контейнерлері — терезе':['waste']};
+const checkNA=p=>check(p).map(r=>(DEPS[r.n]||[]).some(k=>p._na.has(k))?{...r,s:NA,v:'—',f:''}:r);
+const minS=(v,r)=>v<r?B:v<r*1.05?W:OK;
+function check(p){const R=[],H=p.st*p.fh,gp=p.area?100*p.green/p.area:0,gr=p.obj==='q'?25:15;
+ let s=minS(gp,gr);R.push({n:'Көгалдандыру үлесі',v:gp.toFixed(1)+' %',m:'≥ '+gr+' %',s,k:3,src:'ҚР ҚН 3.01-01-2013',f:`жасыл аумақты кемінде ${(gr/100*p.area-p.green).toFixed(2)} га-ға ұлғайтыңыз (аула көгалдары, шатыр бақтары, автотұрақты жер астына көшіру)`});
+ if(p.seis>=7){const l=LIM[p.sys][p.seis];s=p.st>l?B:p.st===l?W:OK;R.push({n:'Қабаттылық (сейсмика)',v:p.st+' қабат',m:'≤ '+l+' қабат',s,k:1,src:'ҚР ҚЖ 2.03-30-2017*',f:p.sys==='brick'?`қабат санын ${l}-ке дейін азайтыңыз немесе монолитті қаңқаға ауысыңыз`:`қабат санын ${l}-ге дейін азайтыңыз немесе сейсмооқшаулау мен арнайы есеп қолданыңыз`});
+  const rq=30+20*Math.max(0,Math.ceil((H-5)/5));s=minS(p.joint,rq);R.push({n:'Антисейсмикалық тігіс',v:p.joint+' мм',m:'≥ '+rq+' мм',s,k:1,src:'ҚР ҚЖ 2.03-30-2017*',f:`тігіс енін ${rq} мм-ге дейін ұлғайтыңыз`})}
+ else R.push({n:'Қабаттылық (сейсмика)',v:p.st+' қабат',m:'шектеу жоқ (≤ 6 балл)',s:OK,k:1,src:'ҚР ҚЖ 2.03-30-2017*'});
+ const fd=FD[p.fc];s=minS(p.dist,fd);R.push({n:'Өртке қарсы арақашықтық',v:p.dist+' м',m:'≥ '+fd+' м',s,k:1,src:'Техникалық регламент № 405',f:`арақашықтықты ${fd} м-ге жеткізіңіз немесе отқа төзімділік дәрежесін арттырыңыз`});
+ if(p.st>=2){const r=p.st<=3?15:20;s=minS(p.dist,r);R.push({n:'Тұрмыстық арақашықтық',v:p.dist+' м',m:'≥ '+r+' м',s,k:2,src:'ҚР ҚН 3.01-01-2013',f:`ұзын қасбеттер арасын ${r} м-ге дейін ұлғайтыңыз немесе ғимаратты бұрып орналастырыңыз`})}
+ const ln=H<=13?3.5:H<=46?4.2:6;s=minS(p.lane,ln);R.push({n:'Өрт өту жолының ені',v:p.lane+' м',m:'≥ '+ln+' м (H='+H.toFixed(0)+' м)',s,k:1,src:'СП РК 2.02-101-2014',f:`өту жолын ${ln} м-ге дейін кеңейтіңіз`});
+ const[lo,hi]=H<=28?[5,8]:[8,10];s=p.wall>=lo&&p.wall<=hi?OK:B;R.push({n:'Өту жолынан қабырғаға',v:p.wall+' м',m:lo+'–'+hi+' м',s,k:1,src:'СП РК 2.02-101-2014',f:`өту жолын қабырғадан ${lo}–${hi} м аралығына жылжытыңыз`});
+ s=minS(p.play,12);R.push({n:'Балалар алаңы — терезе',v:p.play+' м',m:'≥ 12 м',s,k:2,src:'ҚР ҚН 3.01-01-2013',f:'ойын алаңын терезелерден кемінде 12 м қашыққа жылжытыңыз'});
+ s=p.waste>=20&&p.waste<=100?OK:B;R.push({n:'Қалдық контейнерлері — терезе',v:p.waste+' м',m:'20–100 м',s,k:2,src:'ҚР ҚН 3.01-01-2013',f:'контейнер алаңын терезелерден 20–100 м аралығына орналастырыңыз'});
+ /* қосымша тексерістер — тек енгізілсе */
+ if(p.rest!==null){s=minS(p.rest,10);R.push({n:'Ересектер демалыс алаңы — терезе',v:p.rest+' м',m:'≥ 10 м',s,k:2,src:'ҚР ҚН 3.01-01-2013',f:'демалыс алаңын терезелерден кемінде 10 м қашыққа жылжытыңыз'})}
+ if(p.park!==null){s=minS(p.park,10);R.push({n:'Ашық автотұрақ — терезе',v:p.park+' м',m:'≥ 10 м* (тексеру қажет)',s,k:2,src:'ҚР ҚН 3.01-01-2013 — мән тексеру қажет',f:'автотұрақты терезелерден алыстатыңыз; нақты қашықтықты машина саны бойынша нормадан тексеріңіз'})}
+ if(p.lift!==null){s=(p.st>=6&&p.lift==='0')?B:OK;R.push({n:'Лифт',v:p.lift==='1'?'бар':'жоқ',m:'6+ қабатта лифт* (тексеру қажет)',s,k:2,src:'СН РК 3.02-01-2018 — мән тексеру қажет',f:'лифт қарастырыңыз; қабат шегін нормадан нақтылаңыз'})}
+ if(p.ceil!==null){s=minS(p.ceil,2.7);R.push({n:'Бөлме биіктігі',v:p.ceil+' м',m:'≥ 2,7 м* (тексеру қажет)',s,k:3,src:'СН РК 3.02-01-2018 — мән тексеру қажет',f:'бөлменің биіктігін ұлғайтыңыз; климаттық аудан бойынша нормадан тексеріңіз'})}
+ return R}
+let lastRep='',lastTxt='';
+function render(){const p=read(),out=$('#out');
+ if(!p._na.has('green')&&!p._na.has('area')&&p.green>p.area){out.innerHTML='<p class="bad">Көгалдандырылған аумақ жалпы аумақтан үлкен бола алмайды. Мәндерді тексеріңіз.</p>';return}
+ const R=checkNA(p),okN=R.filter(r=>r.s===OK).length,wN=R.filter(r=>r.s===W).length,naN=R.filter(r=>r.s===NA).length,bad=R.filter(r=>r.s===B).sort((a,b)=>a.k-b.k);
+ const pct=R.length>naN?Math.round(100*(okN+.5*wN)/(R.length-naN)):0,col=pct>=90?'#34D399':pct>=60?'#FBBF24':'#EF4444',C=2*Math.PI*46;
+ const lvl={1:'қауіпсіздік',2:'санитариялық',3:'жайлылық'};
+ const tbl=`<table class="stack"><thead><tr><th>Параметр</th><th>Жобада</th><th>Норма</th><th>Нәтиже</th></tr></thead><tbody>${R.map(r=>`<tr><td data-l="Параметр"><b>${r.n}</b></td><td class="n" data-l="Жобада">${esc(r.v)}</td><td class="n" data-l="Норма">${r.m}</td><td class="st ${r.s}" data-l="Нәтиже">${lab[r.s]}</td></tr>`).join('')}</tbody></table>`;
+ const fixes=bad.length?`<h3 style="margin-top:18px">Түзету ұсыныстары (қауіп деңгейі бойынша)</h3><ol class="fixes">${bad.map(r=>`<li><b>${r.n}</b> (${lvl[r.k]}): ${r.f}. <i>${r.src}</i></li>`).join('')}</ol>`:'<p class="ok" style="margin-top:14px">Жоба тексерілген барлық нормаларға сәйкес келеді.</p>';
+ out.innerHTML=`<div class="score"><svg class="ring" viewBox="0 0 110 110"><circle cx="55" cy="55" r="46" stroke="rgba(248,250,252,.12)" stroke-width="10" fill="none"/><circle cx="55" cy="55" r="46" stroke="${col}" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${C*pct/100} ${C}" transform="rotate(-90 55 55)"/><text x="55" y="62" text-anchor="middle" fill="#F8FAFC" font-family="Montserrat" font-weight="800" font-size="24">${pct}%</text></svg><div><b>${bad.length?bad.length+' бұзушылық табылды':'Бұзушылық жоқ'}</b><span>Тексерілді: ${R.length-naN} норма · шекаралық: ${wN}${naN?` · дерек жоқ: ${naN} (қызыл өрістерді толтырыңыз)`:''}</span></div></div>
+ <div class="scroll">${tbl}</div>${fixes}
+ <div class="cta" style="margin:16px 0 0"><button class="btn pri sm" id="pdfrep">Нәтижені PDF-ке жүктеу</button><button class="btn sm" id="copy">Есепті көшіру</button><button class="btn sm" id="askAI">Ассистентке жіберу</button></div><p class="note" id="copied"></p>`;
+ lastRep=`<h1>UrbanPlan AI — тексеру есебі</h1><p>Күні: ${new Date().toLocaleDateString('kk-KZ')} · Сәйкестік: <b>${pct}%</b> · Бұзушылық: ${bad.length} · Тексерілді: ${R.length-naN} норма</p><p>Параметрлер: ${p.st} қабат × ${p.fh} м, ${esc(p.sys)}, ${p.seis} балл, отқа төзімділік ${p.fc}, аумақ ${p.area} га, жасыл ${p.green} га.</p>${tbl}${fixes}<p class="small">Оқу прототипі. Шекті мәндер жеңілдетілген; * белгісі бар мәндер тексеру қажет. Нәтиже сараптаманы алмастырмайды. urbanplan-ai.netlify.app</p>`;
+ const txt=lastTxt='UrbanPlan AI есебі\nСәйкестік: '+pct+'%\n'+R.map(r=>`${r.n}: ${r.v} (норма ${r.m}) — ${lab[r.s]}`).join('\n')+(bad.length?'\nҰсыныстар:\n'+bad.map((r,i)=>`${i+1}. ${r.n}: ${r.f}`).join('\n'):'');
+ $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(txt);$('#copied').textContent='Есеп алмасу буферіне көшірілді.'}catch(e){$('#copied').textContent='Көшіру бұл браузерде шектелген: кестені белгілеп, көшіріңіз.'}};
+ $('#pdfrep').onclick=()=>{$('#printrep').innerHTML=lastRep;document.body.classList.add('printing');$('#copied').textContent='Басып шығару терезесінде «PDF ретінде сақтау» (Save as PDF) таңдаңыз.';setTimeout(()=>{try{window.print()}catch(e){$('#copied').textContent='Бұл браузер басып шығаруды қолдамайды.'}document.body.classList.remove('printing')},50)};
+ $('#askAI').onclick=()=>{openChat();setTimeout(()=>{send(bad.length?'Менің жобамда мына бұзушылықтар бар: '+bad.map(r=>r.n+' ('+r.v+', норма '+r.m+')').join('; ')+'. Нені бірінші түзету керек?':'Жобам барлық тексерілген нормаға сай. Тағы нені тексеруге кеңес бересіз?')},80)};
+ if(window.up3d)window.up3d(p)}
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{fill(PRE[+b.dataset.p]);render()});
+$('#form').onsubmit=e=>{e.preventDefault();document.querySelectorAll('#form .miss').forEach(x=>x.classList.remove('miss'));render();if(innerWidth<940)$('#out').scrollIntoView({behavior:'smooth'})};
+['dist','lane','wall','st','fh','foot'].forEach(k=>$('#'+k).addEventListener('change',()=>{if(window.up3d)window.up3d(read())}));
+fill(PRE[0]);render();
+
+/* ---------- PDF жүктеу (pdf.js, тек браузерде) ---------- */
+const num=s=>parseFloat(String(s).replace(',','.'));
+const PAT=[
+ ['st',[/(\d{1,2})\s*[-–]?\s*(?:этажн|этаж|қабатты|қабат)/i,/этажност[ьи]\s*[:\-–]?\s*(\d{1,2})/i,/қабат\s*саны\s*[:\-–]?\s*(\d{1,2})/i]],
+ ['fh',[/высот[аы]\s+этаж[ау]?\s*[:\-–]?\s*(\d[.,]\d{1,2})\s*м/i,/қабат(?:тың)?\s+биіктігі\s*[:\-–]?\s*(\d[.,]\d{1,2})/i]],
+ ['dist',[/расстояни[ея]\s+(?:между\s+)?(?:зданиями|домами)[^0-9]{0,25}(\d{1,3}(?:[.,]\d)?)\s*м/i,/ғимараттар(?:дың)?\s+арасы[^0-9]{0,20}(\d{1,3}(?:[.,]\d)?)/i]],
+ ['lane',[/(?:ширин[аы]\s+)?(?:пожарн\w*\s+)?проезд\w*[^0-9]{0,25}(\d{1,2}[.,]\d)\s*м/i,/өту\s+жол\w*\s+ен[іi][^0-9]{0,15}(\d{1,2}[.,]\d)/i]],
+ ['seis',[/(\d)\s*балл/i,/сейсмичност[ьи][^0-9]{0,20}(\d)/i]],
+ ['fc',[/степен[ьи]\s+огнестойкост[иь]\s*[:\-–]?\s*(I{1,3}V?|IV|V)\b/i,/отқа\s+төзімділік\s+дәрежесі\s*[:\-–]?\s*(I{1,3}V?|IV|V)\b/i]],
+ ['area',[/площад[ьи]\s+(?:земельного\s+)?участка[^0-9]{0,20}(\d{1,3}(?:[.,]\d{1,3})?)\s*га/i,/аумақ(?:тың)?\s+ауданы[^0-9]{0,20}(\d{1,3}(?:[.,]\d{1,3})?)\s*га/i]],
+ ['green',[/озеленени[ея][^0-9]{0,30}(\d{1,3}(?:[.,]\d{1,3})?)\s*га/i,/көгалдандыр\w*[^0-9]{0,30}(\d{1,3}(?:[.,]\d{1,3})?)\s*га/i]]];
+const NAMES={st:'қабат саны',fh:'қабат биіктігі',dist:'ғимараттар арасы',lane:'өту жолының ені',seis:'сейсмикалық балл',fc:'отқа төзімділік',area:'аумақ ауданы',green:'көгалдандыру'};
+let pdfLib=null;
+function loadPdfJs(){return pdfLib?Promise.resolve(pdfLib):new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='vendor/pdf.min.js';sc.onload=()=>{pdfLib=window.pdfjsLib;pdfLib.GlobalWorkerOptions.workerSrc='vendor/pdf.worker.min.js';ok(pdfLib)};sc.onerror=()=>no(new Error('pdf.js жүктелмеді'));document.head.appendChild(sc)})}
+$('#pdf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const m=$('#pdfmsg');
+ if(/\.dwg$/i.test(f.name)){m.innerHTML='<b>DWG келесі кезеңде қосылады.</b> Қазір тек PDF (мәтіні бар) оқылады.';return}
+ if(!/\.pdf$/i.test(f.name)&&f.type!=='application/pdf'){m.textContent='Тек PDF файлын таңдаңыз.';return}
+ m.textContent='PDF оқылып жатыр…';
+ try{const lib=await loadPdfJs();const doc=await lib.getDocument({data:await f.arrayBuffer()}).promise;let text='';
+  for(let i=1;i<=Math.min(doc.numPages,30);i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();text+=tc.items.map(t=>t.str).join(' ')+'\n'}
+  if(text.trim().length<20){m.innerHTML='Бұл PDF-те мәтін жоқ (сканерленген сурет болуы мүмкін). Мәндерді қолмен енгізіңіз.';return}
+  const found=[],miss=[];
+  for(const[k,res] of PAT){let v=null;for(const r of res){const mm=text.match(r);if(mm){v=mm[1];break}}
+   const el=$('#'+k);el.classList.remove('miss','auto');
+   if(v===null){miss.push(NAMES[k]);el.classList.add('miss');if(el.tagName==='INPUT')el.value='';continue}
+   if(k==='fc'){el.value=v.toUpperCase()}else if(k==='seis'){const n=+v;if(n<6||n>9){miss.push(NAMES[k]);el.classList.add('miss');continue}el.value=String(n)}else el.value=num(v);
+   el.classList.add('auto');found.push(NAMES[k]+': '+el.value)}
+  m.innerHTML=`<b>${esc(f.name)}</b> (${doc.numPages} бет). Табылды: ${found.length?esc(found.join('; ')):'ештеңе'}.<br><span class="warnt">Тексеріңіз, түзетіңіз — автоматты толтырылған өрістер күлгін жиекпен белгіленді.</span>${miss.length?'<br>Табылмады (қызыл жиек, қолмен енгізіңіз): '+esc(miss.join(', ')):''}`}
+ catch(err){m.textContent='PDF оқу мүмкін болмады: '+err.message}};
+/* ---------- ЖИ-толтыру: сипаттамадан калькуляторға ---------- */
+const FKEYS=[...ids,...opt,'foot'];
+const FN={obj:'нысан түрі',area:'аумақ ауданы',green:'көгалдандыру',st:'қабат саны',fh:'қабат биіктігі',sys:'құрылымдық жүйе',seis:'сейсмикалық балл',joint:'антисейсмикалық тігіс',fc:'отқа төзімділік',dist:'ғимараттар арасы',lane:'өрт жолының ені',wall:'өрт жолынан қабырғаға',play:'балалар алаңынан терезеге',waste:'контейнерлерден терезеге',rest:'демалыс алаңы',park:'автотұрақ',lift:'лифт',ceil:'бөлме биіктігі',foot:'құрылыс ауданы'};
+const CORE=['area','green','st','fh','sys','seis','fc','dist','lane','wall','play','waste'];
+function applyFill(d){const got=[],miss=[];
+ for(const k of FKEYS){const el=$('#'+k);el.classList.remove('miss','auto');const v=d[k];
+  if(v===null||v===undefined||v===''){
+   if(el.tagName==='INPUT')el.value='';
+   if(el.tagName==='SELECT'&&opt.includes(k))el.value='';
+   const need=CORE.includes(k)||(k==='joint'&&(+d.seis||+$('#seis').value)>=7);
+   if(need){miss.push(FN[k]);el.classList.add('miss')}continue}
+  el.value=String(v);el.classList.add('auto');
+  const sh=el.tagName==='SELECT'?el.options[el.selectedIndex]?.text:v;got.push(FN[k]+': '+sh)}
+ render();return{got,miss}}
+const CITY_SEIS=[[/алмат|almaty|алматы/i,9]],NUM='(\\d+(?:[.,]\\d+)?)';
+const RX=(a,b='')=>new RegExp(a+'[^0-9\\n]{0,25}?'+NUM+'\\s*'+b,'i');
+const EXTRA={area:[RX('(?:учаске\\S*|участ\\S*|аумақ\\S*|территори\\S*|site)','га')],green:[new RegExp(NUM+'\\s*га\\S*\\s*(?:көгал|озелен|жасыл|газон)','i'),RX('(?:көгал\\S*|озелен\\S*|жасыл\\S*|газон\\S*)','га')],
+ fh:[RX('(?:қабат(?:тың)? биіктігі|высот\\S* этаж\\S*|storey height)','м')],dist:[RX('(?:көрші үйге дейін|көрші үй\\S*|соседн\\S* дом\\S*|между дом\\S*|между здани\\S*|үйлер арасы|ғимараттар арасы)','м')],
+ lane:[RX('(?:өрт жол\\S* ені|өрт жолы\\S*|ширин\\S* проезд\\S*|пожарн\\S* проезд\\S*|fire lane)','м')],wall:[RX('(?:қабырғадан|от стен\\S*|до стен\\S*)','м')],
+ play:[RX('(?:балалар алаң\\S*|детск\\S* площадк\\S*|playground)','м')],waste:[RX('(?:контейнер\\S*|қоқыс\\S*|мусор\\S*)','м')],
+ joint:[RX('(?:тігіс\\S*|шов\\S*|joint)','мм')],st:[new RegExp('(\\d{1,2})\\s*(?:-|–)?\\s*(?:қабатты|этажн|storey)','i')]};
+function localParse(t){const d={};for(const[k,res] of PAT){for(const r of res){const mm=t.match(r);if(mm){let v=mm[1];d[k]=k==='fc'?v.toUpperCase():k==='seis'?(+v>=6&&+v<=9?+v:null):num(v);break}}}
+ for(const[k,res] of Object.entries(EXTRA)){if(d[k]!=null)continue;for(const r of res){const mm=t.match(r);if(mm){d[k]=num(mm[1]);break}}}
+ {const mm=t.match(/(?:отқа төзімділі\S*|огнестойкост\S*)[^\n]{0,20}?\b(IV|V|I{1,3})\b/i);if(mm&&d.fc==null)d.fc=mm[1].toUpperCase()}
+ const as=[];if(d.seis==null)for(const[r,v] of CITY_SEIS)if(r.test(t)){d.seis=v;as.push({field:'seis',why:'қала бойынша болжам'})}
+ if(/монолит|каркас|қаңқа|frame/i.test(t))d.sys='frame';else if(/панел/i.test(t))d.sys='panel';else if(/кірпіш|кирпич|brick|тас қалау/i.test(t))d.sys='brick';
+ if(/лифт\s*(бар|есть)|с лифтом|lift/i.test(t))d.lift='1';
+ return{...d,assumed:as,summary:''}}
+function showFill(r,d,note){const as=(d.assumed||[]).filter(a=>a&&a.field);
+ $('#fmsg').innerHTML=`${note?`<p class="warnt">${note}</p>`:''}${d.summary?`<p>${esc(d.summary)}</p>`:''}<p><b>Толтырылды (күлгін):</b> ${r.got.length?esc(r.got.join('; ')):'ештеңе'}.</p>${as.length?`<p><b>Болжам:</b> ${esc(as.map(a=>(FN[a.field]||a.field)+' — '+a.why).join('; '))}. Тексеріңіз.</p>`:''}${r.miss.length?`<p class="bad"><b>Жетіспейді (қызыл өрістер):</b> ${esc(r.miss.join(', '))}. Бұл нормалар «дерек жоқ» деп белгіленді — сипаттамаға қосып қайта жіберіңіз немесе өрістерге жазыңыз.</p>`:'<p class="ok">Барлық негізгі дерек табылды.</p>'}`;
+ if(innerWidth<940)$('#out').scrollIntoView({behavior:'smooth'})}
+$('#fex').onclick=()=>{$('#fdesc').value=$('#fdesc').placeholder.replace(/^Мысалы:\s*/,'');$('#fdesc').focus()};
+$('#fillform').onsubmit=async e=>{e.preventDefault();const t=$('#fdesc').value.trim(),b=$('#fgo');
+ if(t.length<5){$('#fmsg').textContent='Үйдің деректерін жазыңыз (қабат саны, қала, арақашықтықтар…).';return}
+ b.disabled=true;b.textContent='ЖИ оқып жатыр…';$('#fmsg').textContent='';
+ let d=null,note='';
+ if(!window.UP_STATIC)try{const r=await fetch('/api/fill',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:t})});
+  if(r.ok)d=await r.json();else{let j={};try{j=await r.json()}catch(_){}if(r.status===400||r.status===422){$('#fmsg').textContent=j.error||'Қате';b.disabled=false;b.textContent='ЖИ толтырып тексерсін';return}note='ЖИ қазір қолжетімсіз ('+(j.error||r.status)+') — мәтін қарапайым тәсілмен талданды, кейбір мән табылмауы мүмкін.'}}
+ catch(_){note='Интернет жоқ — мәтін қарапайым тәсілмен талданды.'}
+ if(!d)d=localParse(t);
+ showFill(applyFill(d),d,note);b.disabled=false;b.textContent='Толтырып тексеру'};
+if(window.SpeechRecognition||window.webkitSpeechRecognition){const S2=window.SpeechRecognition||window.webkitSpeechRecognition,fm=$('#fmic');fm.hidden=false;let rc=null;
+ fm.onclick=()=>{if(rc){rc.stop();return}rc=new S2();const ta=$('#fdesc'),base=ta.value?ta.value.trim()+' ':'';rc.lang=/[а-яё]/i.test(ta.value)&&!/[әғқңөұүһі]/i.test(ta.value)?'ru-RU':'kk-KZ';rc.interimResults=true;
+  rc.onresult=ev=>{ta.value=base+[...ev.results].map(r=>r[0].transcript).join('')};rc.onend=rc.onerror=()=>{fm.classList.remove('rec');rc=null};fm.classList.add('rec');rc.start()}}
+
+
+/* ---------- материал таңдау ---------- */
+const SYS=[
+ {id:'mono',n:'Монолитті темірбетон қаңқа',lim:{7:16,8:12,9:9},fireOK:true},
+ {id:'panel',n:'Ірі панельді (құрама темірбетон)',lim:{7:16,8:12,9:9},fireOK:true},
+ {id:'brick',n:'Кірпіш (тас) қалау',lim:{7:5,8:4,9:3},fireOK:true},
+ {id:'steel',n:'Металл қаңқа',lim:null,fireOK:false},
+ {id:'wood',n:'Ағаш / каркасты-панельді',lim:null,fireOK:false}];
+function rate(seis,st,use){return SYS.map(sy=>{let sc=50;const why=[],lim=[];
+ if(sy.lim){if(seis>=7){const l=sy.lim[seis];if(st>l){sc-=60;lim.push(`${seis} баллда шек ${l} қабат (жеңілдетілген) — ${st} қабат рұқсат етілмейді`)}else{sc+=10;why.push(`${seis} баллда ${l} қабатқа дейін (жеңілдетілген шек) — талапқа сай`)}}else{sc+=10;why.push('6 баллда сейсмикалық қабат шектеуі қолданылмайды')}}
+ if(sy.id==='mono'){sc+=15;why.push('кеңістіктік қатаңдық жоғары, жоспарлау еркін');if(st>9)sc+=5;lim.push('сейсмикада арнайы есеп және сапалы бетондау қажет')}
+ if(sy.id==='panel'){sc+=5;why.push('зауыттық дайындық, тез монтаж');if(use!=='res'){sc-=15;lim.push('кең аралықты қоғамдық/өндірістік залдарға ыңғайсыз')}lim.push('түйіспелердің сейсмикалық беріктігі жобада тексеріледі')}
+ if(sy.id==='brick'){if(st<=3){sc+=10;why.push('аз қабатты үйге қарапайым және жылу ұстағыш')}if(seis>=8)lim.push('сейсмикада темірбетон белдеулер мен өзекшелер міндетті (жобада тексеріңіз)');if(use==='ind'){sc-=20;lim.push('кең аралықты өндірістік ғимаратқа сәйкес емес')}}
+ if(sy.id==='steel'){if(use==='ind'){sc+=25;why.push('кең аралықты цехтар мен қоймаларға тиімді')}else{sc+=5}why.push('салмағы аз — сейсмикалық күш азаяды, иілгіш');lim.push('өрттен қорғау (отқа төзімді жабын) қажет');lim.push('қабат шегі мен сейсмикалық талаптар: нақты жобада қолданыстағы норманы тексеріңіз')}
+ if(sy.id==='wood'){if(st<=2&&use==='res'){sc+=15;why.push('1–2 қабатты жеке үйге жеңіл әрі жылы')}else{sc-=35;lim.push('көп қабатты немесе қоғамдық ғимаратқа ұсынылмайды')}lim.push('отқа төзімділігі төмен; рұқсат етілген қабат саны: нақты жобада қолданыстағы норманы тексеріңіз')}
+ if(use==='pub'&&(sy.id==='mono'||sy.id==='steel')){sc+=5;why.push('қоғамдық ғимаратқа кең аралықтар мүмкін')}
+ return{...sy,sc:Math.max(0,Math.min(100,sc)),why,lim}}).sort((a,b)=>b.sc-a.sc)}
+function mrender(){const seis=+$('#m_seis').value,st=Math.max(1,parseInt($('#m_st').value)||1),use=$('#m_use').value;const R=rate(seis,st,use);
+ $('#mout').innerHTML=`<h3 style="margin-top:0">Рейтинг: ${seis} балл, ${st} қабат</h3>`+R.map((r,i)=>`<div class="mrow"><div class="mhead"><span class="mrank">${i+1}</span><b>${r.n}</b><span class="mscore ${r.sc>=60?'ok':r.sc>=35?'warn':'bad'}">${r.sc}/100</span></div><div class="mbar"><i style="width:${r.sc}%"></i></div>${r.why.length?`<p><span class="ok">Неге:</span> ${r.why.join('; ')}.</p>`:''}${r.lim.length?`<p><span class="warn">Шектеу:</span> ${r.lim.join('; ')}.</p>`:''}</div>`).join('')+`<p class="note">Ұпай — салыстыру үшін ғана (детерминирленген ереже). Таңдауды құрылымдық есеп пен ҚР ҚЖ 2.03-30-2017* бойынша маман растайды.</p>`}
+$('#mform').onsubmit=e=>{e.preventDefault();mrender()};['m_seis','m_st','m_use'].forEach(k=>$('#'+k).addEventListener('change',mrender));mrender();
+
+/* ---------- білім базасы: [санат, тақырып, қысқаша мәні, дереккөз, пункт, кілт сөздер] ---------- */
+const KB=[];/* білім базасы kb.json файлында — сайт пен ЖИ-ассистент бір базаны қолданады */
+
+
+/* ---------- іздеу ---------- */
+const CAT={all:'Барлығы',norm:'Қала құрылысы',seis:'Сейсмика',fire:'Өрт қауіпсіздігі',yard:'Аула',bld:'Тұрғын ғимарат',term:'Терминдер'};
+let cat='all';
+const toks=s=>(s.toLowerCase().match(/[a-zа-яёәғқңөұүһі0-9]+/g)||[]);
+const score=(q,e)=>{const t=toks(q);if(!t.length)return 1;const hay=(e[1]+' '+e[2]+' '+e[5]).toLowerCase();let s=0;for(const w of t){if(hay.includes(w))s+=w.length>3?3:1;else if(w.length>4&&hay.includes(w.slice(0,5)))s+=2}return s};
+const hl=(txt,q)=>{let h=esc(txt);for(const w of toks(q).filter(w=>w.length>2).map(w=>w.length>4?w.slice(0,5):w))h=h.replace(new RegExp('('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>');return h};
+$('#cats').innerHTML=Object.entries(CAT).map(([k,v])=>`<button class="btn sm${k==='all'?' on':''}" data-c="${k}">${v}</button>`).join('');
+$('#cats').querySelectorAll('button').forEach(b=>b.onclick=()=>{cat=b.dataset.c;$('#cats').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));search()});
+function search(){const q=$('#q').value.trim();const list=KB.filter(e=>cat==='all'||e[0]===cat).map(e=>[score(q,e),e]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]);
+ $('#res').innerHTML=list.length?list.slice(0,q?40:12).map(([,e])=>`<div class="hit"><h3>${hl(e[1],q)}</h3><p>${hl(e[2],q)}</p><small>${CAT[e[0]]} · ${esc(e[3])} · ${esc(e[4])}</small></div>`).join('')+(!q&&list.length>12?`<p class="note">Тағы ${list.length-12} жазба — іздеу сөзін жазыңыз немесе санатты таңдаңыз.</p>`:''):`<div class="empty">«${esc(q)}» бойынша ештеңе табылмады. Басқа сөзбен іздеңіз.</div>`}
+$('#q').oninput=search;$('#qbtn').onclick=search;search();
+fetch('kb.json').then(r=>r.json()).then(d=>{KB.push(...d);search()}).catch(()=>{$('#res').innerHTML='<p class="note">Білім базасы жүктелмеді. Бетті жаңартыңыз.</p>'});
+
+/* ---------- ассистент ---------- */
+const SUG=['9 баллда кірпіш үйді неше қабат салуға болады?','36 м ғимаратқа антисейсмикалық тігіс қанша?','Өрт сөндіру жолы қандай ені болуы керек?','Квартал аумағының қанша пайызы жасыл болуы керек?','Металл қаңқаны өрттен қалай қорғайды?'];
+$('#sugg').innerHTML=SUG.map(s=>`<button class="btn sm">${s}</button>`).join('');
+$('#sugg').querySelectorAll('button').forEach(b=>b.onclick=()=>send(b.textContent));
+const msgs=$('#msgs');
+const mkAdd=box=>(cls,t)=>{const d=document.createElement('div');d.className='m '+cls;d.textContent=t;box.appendChild(d);box.scrollTop=box.scrollHeight;return d};
+const add=mkAdd(msgs);
+function top(q,n){return KB.map(e=>[score(q,e),e]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,n).map(x=>x[1])}
+function local(q){const t=top(q,2);if(!t.length||score(q,t[0])<3)return['Бұл сұрақ бойынша базада сенімді жазба таппадым. Сұрақты нақтылаңыз (мысалы: «өрт», «тігіс», «жасыл аймақ») немесе нақты жобада қолданыстағы норманы тексеріңіз.',''];
+ return[t[0][1]+': '+t[0][2]+(t[1]?'\n\nҚатысты: '+t[1][1]+' — '+t[1][2]:''),'Дереккөз: '+t.map(e=>e[3]+' ('+e[4]+')').join('; ')]}
+/* ЖИ (Claude) — сервердегі /api/chat функциясы арқылы; API кілті браузерде жоқ.
+   makeChat — бір чат «қозғалтқышы»: негізгі ЖИ-көмекші де, Тексергіштегі чат та осыны қолданады. */
+const MAXH=16;
+const md=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#{1,4}\s*(.+)$/gm,'<b>$1</b>').replace(/^(\s*)[-*•]\s+/gm,'$1• ');
+const setMode=on=>{const m=$('#aimode');m.textContent=on?'ЖИ қосулы':'Офлайн: база бойынша іздеу';m.classList.toggle('on',on)};
+function makeChat(box,input,project){const hist=[],put=mkAdd(box);let busy=false;
+ async function ask(q,d){if(window.UP_STATIC)throw new Error('static');const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),120000);
+  try{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:[...hist,{role:'user',content:q}],project:project().slice(0,8000)}),signal:ctl.signal});
+   if(!r.ok||!r.body||!/text\/plain/.test(r.headers.get('content-type')||''))throw new Error('http '+r.status);
+   const rd=r.body.getReader(),dec=new TextDecoder();let t='';
+   for(;;){const{value,done}=await rd.read();if(done)break;t+=dec.decode(value,{stream:true});d.classList.remove('wait');d.innerHTML=md(t);box.scrollTop=box.scrollHeight}
+   if(!t.trim())throw new Error('бос жауап');return t}finally{clearTimeout(to)}}
+ async function send(q){q=String(q).trim().slice(0,1500);if(!q||busy)return;busy=true;put('u',q);input.value='';
+  const d=put('a','Ойланып жатырмын');d.classList.add('wait');
+  try{const t=await ask(q,d);hist.push({role:'user',content:q},{role:'assistant',content:t});while(hist.length>MAXH)hist.splice(0,2);setMode(true)}
+  catch(e){d.classList.remove('wait');const[t,src]=local(q);d.textContent=t;if(src){const sm=document.createElement('small');sm.textContent=src;d.appendChild(sm)}setMode(false)}
+  box.scrollTop=box.scrollHeight;busy=false}
+ return{send,put,clear(){hist.length=0;box.innerHTML=''}}}
+let ctxTxt='';/* ЖИ-сарапшының соңғы есебі (болса) — чатқа контекст ретінде беріледі */
+const main=makeChat(msgs,$('#aq'),()=>ctxTxt||lastTxt);const send=main.send;
+$('#ask').onsubmit=e=>{e.preventDefault();send($('#aq').value)};
+$('#chatclr').onclick=()=>{main.clear();add('a','Чат тазаланды. Жаңа сұрағыңызды жазыңыз.')};
+/* қалқымалы терезе: бір чат панелі — Анықтама бөлімінде немесе кез келген беттің үстінде */
+const panel=$('#chatpanel'),home=panel.parentElement,drawer=$('#drawer'),fab=$('#fab');
+function openChat(){if(!drawer.hidden)return;drawer.appendChild(panel);drawer.hidden=false;fab.hidden=true;fab.setAttribute('aria-expanded',true);setTimeout(()=>$('#aq').focus(),30);msgs.scrollTop=msgs.scrollHeight}
+function closeChat(){if(drawer.hidden)return;home.appendChild(panel);drawer.hidden=true;fab.hidden=false;fab.setAttribute('aria-expanded',false);fab.focus()}
+fab.onclick=openChat;$('#chatx').onclick=closeChat;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!drawer.hidden&&!lb.classList.contains('open'))closeChat()});
+window.addEventListener('hashchange',()=>{if(location.hash==='#help')closeChat()});
+/* дауыспен сұрау (браузер қолдаса) */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){const mic=$('#mic');mic.hidden=false;let rec=null;
+ mic.onclick=()=>{if(rec){rec.stop();return}rec=new SR();rec.lang=/[а-яё]/i.test($('#aq').value)&&!/[әғқңөұүһі]/i.test($('#aq').value)?'ru-RU':'kk-KZ';rec.interimResults=true;
+  rec.onresult=e=>{$('#aq').value=[...e.results].map(r=>r[0].transcript).join('')};
+  rec.onend=()=>{mic.classList.remove('rec');rec=null;if($('#aq').value.trim())send($('#aq').value)};
+  rec.onerror=()=>{mic.classList.remove('rec')};mic.classList.add('rec');rec.start()}}
+
+
+/* ---------- кеңестер ---------- */
+const TIPS=[['Сейсмиканы бірінші тексеріңіз','Қабаттылық пен тігіс — ең қымбат қате: оны кейін түзету үшін бүкіл конструкцияны өзгертуге тура келеді.',1],['Өрт жолдарын генпланда сызыңыз','Өту жолы мен оның қабырғадан қашықтығын ағаштар мен автотұрақты орналастырмай тұрып белгілеңіз.',1],['Жасыл аймақты есептеңіз','Шатыр бақтары мен жер асты тұрағы көгалдандыру үлесін арттырудың тиімді жолы.',0],['Ауланы аймақтарға бөліңіз','Ойын алаңы, демалыс алаңы мен контейнерлерді терезелерден нормативтік қашықтықта топтаңыз.',0]];
+$('#tipcards').innerHTML=TIPS.map(t=>`<div class="card"><div class="ico${t[2]?' red':''}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg></div><h3>${t[0]}</h3><p>${t[1]}</p></div>`).join('');
+const CHK=['Ауданның сейсмикалық баллы анықталды','Құрылымдық жүйеге сай қабат шегі тексерілді','Антисейсмикалық тігіс ені есептелді','Отқа төзімділік дәрежесі белгіленді','Өрт сөндіру өту жолдары генпланда көрсетілді','Ғимараттар арасы (өрт және тұрмыстық) тексерілді','Көгалдандыру пайызы есептелді','Аула алаңдарының қашықтығы тексерілді'];
+let done=new Set();try{done=new Set(JSON.parse(localStorage.getItem('upchk')||'[]'))}catch(e){}
+function drawChk(){$('#check').innerHTML=CHK.map((t,i)=>`<li tabindex="0" role="checkbox" aria-checked="${done.has(i)}" data-i="${i}" class="${done.has(i)?'done':''}">${t}</li>`).join('');$('#checkn').textContent=`Орындалды: ${done.size} / ${CHK.length}`;
+ $('#check').querySelectorAll('li').forEach(li=>{const tg=()=>{const i=+li.dataset.i;done.has(i)?done.delete(i):done.add(i);try{localStorage.setItem('upchk',JSON.stringify([...done]))}catch(e){}drawChk()};li.onclick=tg;li.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();tg()}}})}
+drawChk();
+
+
+
+/* ---------- галерея ---------- */
+const T=(x,y,t,s=15,f='#F8FAFC',a='middle',w=600)=>`<text x="${x}" y="${y}" fill="${f}" font-family="Inter" font-size="${s}" font-weight="${w}" text-anchor="${a}">${t}</text>`;
+const frame=(title,body)=>`<svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg"><rect width="800" height="500" fill="#120B26"/><defs><pattern id="gp" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0v40" fill="none" stroke="#7C3AED" stroke-opacity=".12"/></pattern><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#EF4444"/></marker></defs><rect width="800" height="500" fill="url(#gp)"/>${T(40,52,title,24,'#F8FAFC','start',800)}${body}</svg>`;
+const bld=(x,y,w,h,f='#5B21B6')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${f}" stroke="#A78BFA" stroke-opacity=".5"/>`;
+const dim=(x1,y1,x2,y2,t,ty)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#EF4444" stroke-width="2.5" marker-start="url(#ar)" marker-end="url(#ar)"/>${T((x1+x2)/2,ty,t,18,'#FCA5A5')}`;
+const GAL=[
+ ['Өртке қарсы арақашықтық',frame('Өртке қарсы арақашықтық',bld(90,140,220,280)+bld(490,140,220,280,'#4C1D95')+T(200,290,'I–II дәреже')+T(600,290,'I–II дәреже')+dim(318,250,482,250,'≥ 6 м',235)+T(400,470,'III дәреже — 8 м · IV — 10 м · V — 15 м',16,'#B9B4CF')),'Ғимараттардың отқа төзімділік дәрежесіне қарай ең аз арақашықтық.'],
+ ['Антисейсмикалық тігіс',frame('Антисейсмикалық тігіс',bld(150,100,230,340)+bld(420,160,230,280,'#4C1D95')+`<rect x="380" y="160" width="40" height="280" fill="#EF4444" opacity=".25"/>`+dim(380,300,420,300,'',0)+T(400,140,'тігіс',16,'#FCA5A5')+T(265,470,'H ≤ 5 м → ≥ 30 мм; әр +5 м → +20 мм',16,'#B9B4CF')+T(560,120,'36 м → 170 мм',18,'#FCA5A5')),'Іргелес бөліктердің жер сілкінісінде соқтығыспауы үшін қалдырылатын саңылау.'],
+ ['Өрт сөндіру өту жолы',frame('Өрт сөндіру өту жолы',bld(80,100,260,330)+`<rect x="470" y="80" width="90" height="380" fill="#2A1B4D" stroke="#A78BFA" stroke-dasharray="8 6"/>`+T(515,270,'өту жолы',15,'#C4B5FD')+dim(348,220,462,220,'5–8 м',205)+dim(470,420,560,420,'≥ 3,5–6 м',405)+`<rect x="600" y="230" width="120" height="56" rx="10" fill="#EF4444"/>`+T(660,265,'өрт көлігі',14)),'Жолдың ені мен оның қабырғадан қашықтығы ғимарат биіктігіне тәуелді.'],
+ ['Аула алаңдары',frame('Аула алаңдарының қашықтығы',bld(60,90,680,90)+T(400,142,'тұрғын үй терезелері')+`<rect x="80" y="300" width="150" height="110" rx="14" fill="#10B981" opacity=".8"/>`+T(155,362,'ойын алаңы',15)+dim(155,188,155,292,'≥ 12 м',245)+`<rect x="330" y="290" width="150" height="110" rx="14" fill="#7C3AED"/>`+T(405,352,'демалыс',15)+dim(405,188,405,282,'≥ 10 м',240)+`<rect x="580" y="380" width="130" height="80" rx="10" fill="#EF4444" opacity=".85"/>`+T(645,427,'контейнерлер',14)+dim(645,188,645,372,'20–100 м',290)),'Терезеден алаңдарға дейінгі ең аз қашықтықтар.'],
+ ['Көгалдандыру үлесі',frame('Квартал көгалдандыруы',`<rect x="80" y="100" width="380" height="340" rx="10" fill="#2A1B4D" stroke="#A78BFA"/>`+bld(100,120,140,120)+bld(300,120,140,180)+`<rect x="100" y="260" width="190" height="160" rx="10" fill="#10B981" opacity=".85"/>`+T(195,345,'≥ 25%',22)+`<circle cx="640" cy="270" r="120" fill="none" stroke="rgba(248,250,252,.1)" stroke-width="34"/><circle cx="640" cy="270" r="120" fill="none" stroke="#10B981" stroke-width="34" stroke-dasharray="${2*Math.PI*120*.25} 999" transform="rotate(-90 640 270)"/>`+T(640,280,'25%',34,'#F8FAFC','middle',800)+T(640,430,'аумақтың ең аз үлесі',15,'#B9B4CF')),'Тұрғын квартал аумағындағы жасыл аймақтың нормативтік үлесі.'],
+ ['Тұрмыстық арақашықтық',frame('Тұрмыстық (инсоляциялық) арақашықтық',bld(90,180,250,240)+bld(460,120,250,300,'#4C1D95')+`<circle cx="700" cy="70" r="26" fill="#FBBF24"/><line x1="680" y1="88" x2="350" y2="300" stroke="#FBBF24" stroke-dasharray="6 6"/>`+dim(348,330,452,330,'≥ 20 м',315)+T(400,470,'2–3 қабат — 15 м · 4+ қабат — 20 м',16,'#B9B4CF')),'Үйлердің ұзын қасбеттері арасы күн сәулесі мен жарыққа жеткілікті болуы керек.']];
+
+
+/* ---------- фасадтар каталогы ---------- */
+const FAC=[
+ [6,'Klumava көшесіндегі әлеуметтік тұрғын үй, Рига',['Көппәтерлі үй'],'панель','5 қабат','Кеңестік кезеңнің типтік тұрғын үйі; балкондар қасбет ырғағын құрайды.','Homoatrox','CC BY-SA 4.0','File:Klumava_Street_social_housing.jpg'],
+ [23,'Карл Маркс даңғылы, 3, Озёрск',['Көппәтерлі үй'],'панель','5 қабат','Типтік бес қабатты панельді үй, жаздық көрініс.','Artyom Vasilyev','CC BY-SA 2.0','File:%D0%9F%D1%80%D0%BE%D1%81%D0%BF%D0%B5%D0%BA%D1%82_%D0%9A%D0%B0%D1%80%D0%BB%D0%B0_%D0%9C%D0%B0%D1%80%D0%BA%D1%81%D0%B0,_3_%D0%B2_%D0%9E%D0%B7%D1%91%D1%80%D1%81%D0%BA%D0%B5_2022-06-16.jpg'],
+ [16,'Байқоңыр, Янгель к-сі, 14 және 15',['Көппәтерлі үй'],'панель','5 қабат','Қазақстан, Байқоңыр қаласы: құрғақ климаттағы панельді тұрғын үйлер.','Nikolai Bulykin','CC BY-SA 4.0','File:%D0%91%D0%B0%D0%B9%D0%BA%D0%BE%D0%BD%D1%83%D1%80,_%D0%AF%D0%BD%D0%B3%D0%B5%D0%BB%D1%8F_14_%D0%B8_15.jpg'],
+ [8,'Нахимов даңғылы, Мәскеу',['Көппәтерлі үй'],'панель','5 қабат','«Хрущевка» типіндегі үй: панель түйіспелері қасбетте көрінеді.','Retired electrician','CC0','File:Moscow,_Nakhimovsky_54-26_Apr_2026_11.jpg'],
+ [221,'Астанадағы тұрғын үйлер',['Көппәтерлі үй','Классикалық'],'сылақ','3 қабат','Қазақстан, Астана: сыланған қасбеті бар аз қабатты көппәтерлі үй.','Matti Blume','CC BY-SA 4.0','File:Houses,_Astana_(P1190737).jpg'],
+ [314,'Заманауи және тарихи тұрғын үйлер',['Көппәтерлі үй','Заманауи'],'металл/композит','көп қабатты','Шыны мен металл қаптамалы биік тұрғын үй.','Mia Gaitanidis','CC BY-SA 4.0','File:Apartment_buildings_-_modern_and_heritage.jpg'],
+ [322,'Заманауи тұрғын блок, Аптон-Парк',['Көппәтерлі үй','Заманауи'],'металл/композит','5–6 қабат','Композит панельдер мен кірпіш үйлесімі, Лондон.','David Anstiss','CC BY-SA 2.0','File:Modern_apartment_block,_Upton_Park_-_geograph.org.uk_-_3264001.jpg'],
+ [321,'Заманауи тұрғын үй',['Көппәтерлі үй','Заманауи'],'кірпіш','5 қабат','Қызыл кірпіш қаптамалы заманауи көлем.','agracier','CC BY-SA 3.0','File:Modern_Apartment_Building_-_panoramio.jpg'],
+ [328,'Ақ тұрғын блок, Сан-Паулу',['Көппәтерлі үй','Минимализм'],'сылақ','10+ қабат','Таза ақ қасбет, қайталанатын терезе торы — минимализм.','Wilfredo Rodríguez (Wilfredor)','CC BY-SA 4.0','File:Modern_white_apartment_block_in_Sao_Paulo.jpg'],
+ [30,'Chemin du Levant 17 вилласы, Лозанна',['Дара тұрғын үй (коттедж)','Минимализм','Заманауи'],'сылақ','2–3 қабат','Модернизм дәуірінің ақ вилласы: көлденең терезелер, жалпақ шатыр.','CitationNeeded22','CC BY-SA 4.0','File:Lausanne_-_Chemin_du_Levant_17_-_Ren%C3%A9_Bonnard_-_Vue_rapproch%C3%A9e_de_la_fa%C3%A7ade.jpg'],
+ [324,'Заманауи тұрғын үй, Карбис-Бей',['Көппәтерлі үй','Заманауи'],'сылақ','3 қабат','Ақ сылақ пен ағаш қаптаманың үйлесімі, дөңгелек терезелер.','Mutney','CC BY-SA 4.0','File:Modern_apartment_building,_Longstone_Hill,_Carbis_Bay,_Cornwall_-_July_2022.jpg'],
+ [63,'Кірпіш үй',['Екі қабатты үй','Дара тұрғын үй (коттедж)','Классикалық'],'кірпіш','2 қабат','Екі қабатты кірпіш үй, симметриялы терезелер.','JBTHEMILKER','CC BY-SA 4.0','File:Brick_House_2.jpg'],
+ [75,'Шағын кірпіш үй, Вандалия',['Екі қабатты үй','Дара тұрғын үй (коттедж)'],'кірпіш','2 қабат','Ықшам екі қабатты кірпіш үй, кіреберіс портигі.','Jerrye & Roy Klotz MD','CC BY-SA 3.0','File:LITTLE_BRICK_HOUSE,_VANDALIA,_FAYETTE_COUNTY,_IL.JPG'],
+ [66,'Кірпіш үй, Клиффорд',['Екі қабатты үй','Классикалық'],'кірпіш','2 қабат','Кең екі қабатты кірпіш үй, төбесі металл.','Pubdog','Public domain','File:Brick_House_Clifford_Dec_08.JPG'],
+ [98,'Сыланған үй, Осеола-Парк',['Екі қабатты үй','Дара тұрғын үй (коттедж)'],'сылақ','2 қабат','Жылы реңкті сылақ, жалпақ шатыр, Флорида.','Dminvero','CC BY-SA 3.0','File:Stucco_house_in_the_Osceola_Park_Historic_District.JPG'],
+ [48,'Кьерикати сарайы, Виченца',['Классикалық'],'сылақ','2 қабат','А. Палладио (XVI ғ.): колонналы галерея — классикалық тәртіп үлгісі.','Didier Descouens','CC BY-SA 4.0','File:Palazzo_Chiericati_(Vicenza).jpg'],
+ [117,'Бөренелі үй',['Екі қабатты үй','Дара тұрғын үй (коттедж)'],'ағаш','2 қабат','Бөренеден қаланған екі қабатты үй.','Sixflashphoto','CC BY-SA 4.0','File:The_Log_House_1.jpg'],
+ [115,'Steinenstrasse 21, Захзельн',['Дара тұрғын үй (коттедж)'],'ағаш','3 қабат','Альпі шале стилі: ағаш қасбет, кең шатыр шығыңқысы.','Joachim Kohler (Bremen)','CC BY-SA 4.0','File:Steinenstrasse_21_in_Sachseln_OW_(2017).jpg'],
+ [114,'Екі қабатты бөренелі үй, Полк округі',['Екі қабатты үй'],'ағаш','2 қабат','Тарихи бөренелі үй, мұражай.','Myotus','CC BY 4.0','File:Polk_County_Museum_(Minnesota)-Two-story_Log_house_in_2025.jpg'],
+ [196,'Екі қабатты үй, Ялуторовск',['Екі қабатты үй','Классикалық'],'ағаш','2 қабат','Ағаштан салынған тарихи екі қабатты үй.','Artyom Svetlov','CC BY-SA 4.0','File:Two-story_house_at_the_crossroads_of_Lenin_and_Shaurov_Street_(Yalutorovsk)_01.tiff'],
+ [126,'Ескі тас коттедж',['Дара тұрғын үй (коттедж)','Классикалық'],'тас','1,5 қабат','Табиғи тастан қаланған коттедж, мансард терезелері.','GPS 56','CC BY 2.0','File:Old_Stone_Cottage_(23491051103).jpg'],
+ [347,'Rookwood House, Лонгфрамлингтон',['Екі қабатты үй','Классикалық'],'тас','2 қабат','Құмтастан қаланған симметриялы үй.','Geoff Holland','CC BY-SA 2.0','File:Rookwood_House_%5E_Adjoining_Cottage_(Rookwood_Cottage),_Rothbury_Road,_Longframlington_-_geograph.org.uk_-_8005258.jpg'],
+ [331,'Church House және Sexton\'s Cottage',['Екі қабатты үй','Классикалық'],'тас','2 қабат','Тас қабырғалы ескі үй, аркалы галерея.','Michael Dibb','CC BY-SA 2.0','File:Church_House_%26_Sexton%27s_Cottage_(1)_-_geograph.org.uk_-_5921588.jpg'],
+ [218,'Гагарин үйі, Байқоңыр',['Дара тұрғын үй (коттедж)'],'сылақ','1 қабат','Қазақстан, Байқоңыр: ақ сыланған бір қабатты үй, ағаш шатыр.','Nikolai Bulykin','CC BY-SA 4.0','File:%D0%9A%D0%BE%D1%81%D0%BC%D0%BE%D0%B4%D1%80%D0%BE%D0%BC_%D0%91%D0%B0%D0%B9%D0%BA%D0%BE%D0%BD%D1%83%D1%80,_%D0%B4%D0%BE%D0%BC_%D0%93%D0%B0%D0%B3%D0%B0%D1%80%D0%B8%D0%BD%D0%B0_(2).jpg'],
+ [145,'Underhill Cottage, Стоун-Аллертон',['Екі қабатты үй','Дара тұрғын үй (коттедж)'],'сылақ','2 қабат','Ақ сыланған ауыл коттеджі, черепица шатыр.','John Lord','CC BY-SA 2.0','File:Underhill_Cottage,_Stone_Allerton_-_geograph.org.uk_-_2381439.jpg'],
+ [159,'Жылу электр орталығы, Лейпциг',['Заманауи'],'металл/композит','өндірістік','Тұрғын үй емес: металл қаптамалы өндірістік қасбет үлгісі.','August Geyler','CC BY-SA 4.0','File:Blockheizkraftwerk_Leipzig_M%C3%B6ckern_%E2%80%93_Nordfassade.jpg']];
+const FCATS=['Барлығы','Екі қабатты үй','Дара тұрғын үй (коттедж)','Көппәтерлі үй','Заманауи','Классикалық','Минимализм'],FMATS=['Барлық материал','кірпіш','сылақ','панель','ағаш','тас','металл/композит'];
+let fc='Барлығы',fm='Барлық материал',fvis=[];
+const mkBtns=(el,arr,cur,cb)=>{el.innerHTML=arr.map(x=>`<button class="btn sm${x===cur?' on':''}" data-v="${x}">${x}</button>`).join('');el.querySelectorAll('button').forEach(b=>b.onclick=()=>cb(b.dataset.v))};
+function drawFac(){mkBtns($('#fcat'),FCATS,fc,v=>{fc=v;drawFac()});mkBtns($('#fmat'),FMATS,fm,v=>{fm=v;drawFac()});
+ fvis=FAC.filter(f=>(fc==='Барлығы'||f[2].includes(fc))&&(fm==='Барлық материал'||f[3]===fm));
+ $('#fcount').textContent=`Көрсетілді: ${fvis.length} / ${FAC.length}`;
+ $('#fgrid').innerHTML=fvis.length?fvis.map((f,i)=>`<article class="fcard"><button data-f="${i}" aria-label="${esc(f[1])} — толық экранда ашу"><img src="img/fac/f${f[0]}s.webp" alt="${esc(f[1])}" loading="lazy" decoding="async" width="480" height="320"></button><div class="fbody"><h3>${esc(f[1])}</h3><p class="ftags"><span>${f[3]}</span><span>${f[4]}</span></p><p>${esc(f[5])}</p><small>Фото: ${esc(f[6])} · ${f[7]} · <a href="https://commons.wikimedia.org/wiki/${f[8]}" rel="noopener">Wikimedia Commons</a></small></div></article>`).join(''):'<div class="empty">Бұл сүзгі бойынша фото жоқ. Басқа санат немесе материал таңдаңыз.</div>';
+ $('#fgrid').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>openG(+b.dataset.f,'fac'))}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-selected',x===b)});$('#tab-fac').hidden=b.dataset.tab!=='fac';$('#tab-nrm').hidden=b.dataset.tab!=='nrm'});
+
+/* ---------- лайтбокс (нормалар, слайдтар, фасадтар) ---------- */
+$('#gal').innerHTML=GAL.map((g,i)=>`<button data-g="${i}" aria-label="${g[0]} — толық экранда ашу">${g[1]}<span>${g[0]}</span></button>`).join('');
+let gi=0,mode='gal';const lb=$('#lb');const SL=[1,2,3,4,5,6,7].map(i=>'slides/s-'+i+'.jpg');
+const showG=i=>{if(mode==='deck'){gi=(i+SL.length)%SL.length;$('#lbimg').innerHTML='<img src="'+SL[gi]+'" alt="'+(gi+1)+'-слайд">';$('#lbcap').textContent=(gi+1)+'-слайд / '+SL.length;return}
+ if(mode==='fac'){gi=(i+fvis.length)%fvis.length;const f=fvis[gi];$('#lbimg').innerHTML=`<img src="img/fac/f${f[0]}.webp" alt="${esc(f[1])}">`;$('#lbcap').textContent=`${f[1]} — ${f[3]}, ${f[4]}. Фото: ${f[6]}, ${f[7]}, Wikimedia Commons (${gi+1}/${fvis.length})`;return}
+ gi=(i+GAL.length)%GAL.length;$('#lbimg').innerHTML=GAL[gi][1];$('#lbcap').textContent=GAL[gi][0]+' — '+GAL[gi][2]};
+const openG=(i,m='gal')=>{mode=m;showG(i);lb.classList.add('open');$('#lbx').focus();document.body.style.overflow='hidden'};
+const closeG=()=>{lb.classList.remove('open');document.body.style.overflow=''};
+$('#gal').querySelectorAll('button').forEach(b=>b.onclick=()=>openG(+b.dataset.g));
+const deck=$('#deck');deck.innerHTML=SL.map((u,i)=>`<button data-s="${i}" aria-label="${i+1}-слайдты толық экранда ашу"><img src="${u}" alt="${i+1}-слайд" loading="lazy"></button>`).join('');
+let di=0;const goD=i=>{di=Math.max(0,Math.min(SL.length-1,i));deck.scrollTo({left:deck.children[di].offsetLeft-deck.offsetLeft,behavior:'smooth'});$('#dn').textContent=(di+1)+' / '+SL.length};
+$('#dp').onclick=()=>goD(di-1);$('#dnx').onclick=()=>goD(di+1);
+deck.querySelectorAll('button').forEach(b=>b.onclick=()=>openG(+b.dataset.s,'deck'));
+deck.addEventListener('scroll',()=>{const i=Math.round(deck.scrollLeft/deck.clientWidth);if(i!==di&&i>=0&&i<SL.length){di=i;$('#dn').textContent=(di+1)+' / '+SL.length}},{passive:true});
+$('#lbx').onclick=closeG;$('#lbp').onclick=()=>showG(gi-1);$('#lbn').onclick=()=>showG(gi+1);
+lb.onclick=e=>{if(e.target===lb)closeG()};
+let tx=null;lb.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});lb.addEventListener('touchend',e=>{if(tx===null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)showG(gi+(d<0?1:-1));tx=null});
+document.addEventListener('keydown',e=>{if(!lb.classList.contains('open'))return;if(e.key==='Escape')closeG();if(e.key==='ArrowRight')showG(gi+1);if(e.key==='ArrowLeft')showG(gi-1)});
+drawFac();
+
+/* ---------- FAQ ---------- */
+const FAQ=[['Тіркелу керек пе? ЖИ қайда?','Бұл — серверсіз нұсқа (GitHub Pages): тіркелу жоқ, сайт бірден ашылады. Калькулятор мәтінді қарапайым ережелермен оқиды, ассистент 43 жазбалы база бойынша іздейді. Claude ЖИ-і, PDF/DXF сараптамасы және аккаунттар серверлі нұсқада жұмыс істейді.'],['Тексергіштің нәтижесі ресми қорытынды бола ма?','Жоқ. Бұл — алдын ала тексеру құралы. Жобалық шешімді лицензиясы бар маман мен сараптама бекітеді.'],
+ ['«Тексеру қажет» белгісі нені білдіреді?','Бұл мәннің нақты пункті мен шамасы біздің дереккөздерде расталмағанын білдіреді. Нақты жобада қолданыстағы норманың мәтінін қараңыз.'],
+ ['DWG сызбасын жүктеуге бола ма?','Әзірге жоқ — DWG келесі кезеңде қосылады. Қазір мәтіні бар PDF оқылады; сканерленген PDF оқылмайды.'],
+ ['Қосымша 4 тексеріс неге міндетті емес?','Олардың мәндері «тексеру қажет» деп белгіленген. Өріс бос болса, тексеріс есептелмейді — сондықтан Алматы мен Орал мысалдарының нәтижесі өзгермейді.'],
+ ['Материал таңдаудағы ұпай не береді?','Ұпай — жүйелерді салыстыру үшін ғана. Ол сейсмика, қабат және мақсат бойынша детерминирленген ережемен есептеледі; соңғы шешім құрылымдық есеппен қабылданады.'],
+ ['Каталогтағы фотоларды қайдан алдыңыздар?','Барлығы Wikimedia Commons-тан, ашық лицензиялармен (CC BY, CC BY-SA, CC0, Public domain). Автор мен лицензия әр карточкада жазылған.'],
+ ['Нәтижені қалай сақтаймын?','Тексергіште «Нәтижені PDF-ке жүктеу» батырмасын басып, басып шығару терезесінде «PDF ретінде сақтау» таңдаңыз. Немесе «Есепті көшіру».'],
+ ['Телефоннан қолдануға бола ма?','Иә. Сайт 360 px енді экранға бейімделген; 3D көлемді саусақпен айналдыруға болады.']];
+$('#faqs').innerHTML=FAQ.map(f=>`<details><summary>${f[0]}</summary><p>${f[1]}</p></details>`).join('');
+
+/* ---------- пікірлер ---------- */
+const STARS=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+fetch('reviews.json',{cache:'no-store'}).then(r=>r.ok?r.json():[]).catch(()=>[]).then(list=>{
+ const ok=Array.isArray(list)?list.filter(x=>x&&x.text):[];
+ $('#rlist').innerHTML=ok.length?ok.map(x=>`<article class="rcard"><div class="rh"><b>${esc(x.name||'Студент')}</b><span>${esc(x.role||'')}</span>${x.verified?'':'<span class="demo">Демо пікір</span>'}</div><div class="rs" aria-label="${+x.rating||0} жұлдыз">${STARS(Math.max(0,Math.min(5,+x.rating||0)))}</div><p>${esc(x.text)}</p></article>`).join(''):'<div class="empty">Әзірге жарияланған пікір жоқ. Сайтты қолдансаңыз, бірінші болып пікір қалдырыңыз — команда қарап шыққан соң осында шығады.</div>'});
+$('#rform').addEventListener('submit',e=>{e.preventDefault();const f=e.target,m=$('#rmsg');
+ if($('#rtext').value.trim().length<10){m.textContent='Пікір мәтінін жазыңыз (кемінде 10 таңба).';$('#rtext').focus();return}
+ m.textContent='Жіберілуде…';
+ fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(new FormData(f)).toString()})
+  .then(r=>{if(!r.ok)throw new Error(r.status);m.textContent='Рақмет, пікіріңіз қабылданды! Команда қарап шыққан соң жарияланады.';f.reset()})
+  .catch(()=>{m.textContent='Жіберу мүмкін болмады. Интернетті тексеріп, қайталап көріңіз.'})});
+
+route();
+window.UP={$,esc,md,loadPdfJs,makeChat,openChat,send:q=>send(q),setCtx:t=>{ctxTxt=t},KB,mkAdd};
+
+/* ---------- қосымша (PWA): офлайн жұмыс және орнату ---------- */
+if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+let instEv=null;const inst=$('#install');
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;if(!standalone)inst.classList.add('show')});
+addEventListener('appinstalled',()=>{inst.classList.remove('show');instEv=null});
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone;
+if(ios)inst.classList.add('show');
+inst.onclick=async()=>{if(instEv){instEv.prompt();await instEv.userChoice;instEv=null;inst.classList.remove('show')}
+ else alert('iPhone/iPad: Safari-де «Бөлісу» (□↑) батырмасын басып, «Басты экранға қосу» (На экран «Домой») таңдаңыз.')};
+
+}
+</script>
+<script src="vendor/dxf-parser.js" defer></script>
+<script src="review.js" defer></script>
+<script type="module" src="three.js"></script>
+</body>
+</html>

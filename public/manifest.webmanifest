@@ -1,0 +1,24 @@
+{
+  "name": "UrbanPlan AI — нормаларды тексеру",
+  "short_name": "UrbanPlan AI",
+  "description": "ҚР қала құрылысы, сейсмика және өрт қауіпсіздігі нормаларын тексеретін ЖИ-көмекші",
+  "lang": "kk",
+  "id": "/",
+  "start_url": "./?source=pwa#home",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0F0A1F",
+  "theme_color": "#0F0A1F",
+  "categories": ["education", "productivity", "utilities"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Тексергіш", "url": "/#check", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Материал таңдау", "url": "/#material", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "ЖИ-көмекші", "url": "/#help", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

@@ -1,0 +1,18 @@
+[build]
+  publish = "public"
+  # ЖИ: netlify/edge-functions/ai.mjs (/api/chat, /api/review)
+  # Аккаунттар: netlify/functions/auth.mjs (/api/auth/*, Netlify Blobs)
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"

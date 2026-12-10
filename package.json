@@ -1,0 +1,15 @@
+{
+  "name": "urbanplan-ai",
+  "private": true,
+  "description": "UrbanPlan AI — ҚР нормаларын тексеретін ЖИ-көмекші (сайт + PWA қосымша + Claude ассистенті)",
+  "scripts": {
+    "dev": "netlify dev",
+    "deploy": "netlify deploy --prod"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.19.0",
+    "@netlify/blobs": "^11.1.12",
+    "dxf-parser": "^1.1.2",
+    "pdfjs-dist": "^3.11.174"
+  }
+}
