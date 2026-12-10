@@ -247,6 +247,7 @@ textarea{font:16px Inter;resize:vertical}
 /* статикалық нұсқа (GitHub Pages): ЖИ сервері жоқ */
 html.static [data-ct="ai"],html.static #userbtn{display:none!important}
 /* ЖИ-толтыру */
+.vlang{min-width:52px;padding-inline:10px;font-weight:700;font-size:13px}
 .pdfrep ul{margin:6px 0 8px;padding-left:20px}.pdfrep li{margin:3px 0}.pdfrep details summary{cursor:pointer;font-weight:600}.pdfrep small{opacity:.85}
 .aifill{margin-bottom:16px;border-color:rgba(167,139,250,.55)}
 .fillrow{display:flex;gap:8px;align-items:flex-start}
@@ -918,20 +919,24 @@ $('#fillform').onsubmit=async e=>{e.preventDefault();const t=$('#fdesc').value.t
  if(!d)d=localParse(t);
  showFill(applyFill(d),d,note);b.disabled=false;b.textContent='ЖИ толтырып тексерсін'};
 /* ---------- дауыспен енгізу: Chrome / Edge / Safari; қате болса — түсінікті хабар ---------- */
-function vtoast(m){let t=document.getElementById('vtoast');if(!t){t=document.createElement('div');t.id='vtoast';t.setAttribute('role','status');t.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;max-width:min(92vw,520px);background:#1d1838;color:#fff;border:1px solid #7c5cff;border-radius:14px;padding:12px 16px;font:15px/1.45 system-ui,sans-serif;box-shadow:0 10px 30px #0008';document.body.appendChild(t)}
+function vtoast(m){let t=document.getElementById('vtoast');if(!t){t=document.createElement('div');t.id='vtoast';t.setAttribute('role','status');t.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9999;max-width:min(92vw,520px);background:#1d1838;color:#fff;border:1px solid #7c5cff;border-radius:14px;padding:12px 16px;font:15px/1.45 system-ui,sans-serif;box-shadow:0 10px 30px #0008';document.body.appendChild(t)}
  t.textContent=m;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>{t.hidden=true},6500)}
 const VERR={'not-allowed':'Микрофонға рұқсат жоқ. Адрес жолындағы 🔒 белгісін басып → «Микрофон» → «Рұқсат ету», сосын қайта басыңыз.','service-not-allowed':'Браузер дауысты тануға рұқсат бермеді. Chrome немесе Edge-те ашып көріңіз.','audio-capture':'Микрофон табылмады. Құрылғыда микрофон қосулы екенін тексеріңіз.','network':'Дауысты тану интернет арқылы жұмыс істейді — байланысты тексеріп, қайталаңыз.','no-speech':'Дауыс естілмеді. Микрофонға жақынырақ, анығырақ сөйлеңіз.'};
-function voiceInput(btn,input,o){o=o||{};const SRc=window.SpeechRecognition||window.webkitSpeechRecognition;btn.hidden=false;let rec=null,heard=false;
+function vlang(){try{return localStorage.getItem('up_vlang')||'kk-KZ'}catch(_){return 'kk-KZ'}}
+function setVlang(l){try{localStorage.setItem('up_vlang',l)}catch(_){}document.querySelectorAll('.vlang').forEach(b=>{b.textContent=l==='ru-RU'?'РУС':'ҚАЗ';b.title='Дауыс тілі: '+(l==='ru-RU'?'орысша':'қазақша')+' (ауыстыру үшін басыңыз)'})}
+function voiceInput(btn,input,o){o=o||{};const SRc=window.SpeechRecognition||window.webkitSpeechRecognition;btn.hidden=false;let rec=null,idle=null;
+ const lb=document.createElement('button');lb.type='button';lb.className='btn sm vlang';btn.after(lb);lb.onclick=()=>{setVlang(vlang()==='ru-RU'?'kk-KZ':'ru-RU');vtoast('Дауыс тілі: '+(vlang()==='ru-RU'?'орысша':'қазақша')+'. Енді 🎤 басыңыз.')};setVlang(vlang());
  btn.onclick=()=>{if(!SRc){vtoast('Бұл браузер дауыспен енгізуді қолдамайды. Сайтты Google Chrome, Edge немесе Safari-де ашыңыз (Telegram/Instagram ішіндегі браузерде жұмыс істемейді).');return}
   if(rec){rec.stop();return}
-  const v=input.value,ru=/[а-яё]/i.test(v)&&!/[әғқңөұүһі]/i.test(v);
-  const start=lang=>{rec=new SRc();rec.lang=lang;rec.interimResults=true;rec.continuous=false;heard=false;const base=o.append&&input.value.trim()?input.value.trim()+' ':'';
-   rec.onresult=e=>{heard=true;input.value=base+[...e.results].map(r=>r[0].transcript).join('')};
-   rec.onerror=e=>{const c=e.error;if(c==='language-not-supported'&&lang!=='ru-RU'){rec.onend=null;rec=null;start('ru-RU');vtoast('Қазақ тілі бұл браузерде танылмайды — орысша сөйлеңіз.');return}
+  const start=lang=>{rec=new SRc();rec.lang=lang;rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=1;
+   const base=o.append&&input.value.trim()?input.value.trim()+' ':'';let heard=false;
+   const arm=()=>{clearTimeout(idle);idle=setTimeout(()=>{try{rec&&rec.stop()}catch(_){}},heard?2500:8000)};
+   rec.onresult=e=>{heard=true;let t='';for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript+(e.results[i].isFinal?' ':'');input.value=(base+t).replace(/\s+/g,' ').trim();arm()};
+   rec.onerror=e=>{const c=e.error;if(c==='language-not-supported'&&lang!=='ru-RU'){rec.onend=null;rec=null;setVlang('ru-RU');start('ru-RU');vtoast('Қазақ тілі бұл браузерде танылмайды — орысша сөйлеңіз.');return}
     if(c!=='aborted')vtoast(VERR[c]||('Дауысты тану қатесі: '+c))};
-   rec.onend=()=>{btn.classList.remove('rec');rec=null;if(heard&&o.done&&input.value.trim())o.done(input.value)};
-   btn.classList.add('rec');try{rec.start();vtoast(lang==='ru-RU'?'🎤 Сөйлеңіз (орысша)… Тоқтату үшін қайта басыңыз.':'🎤 Сөйлеңіз (қазақша)… Тоқтату үшін қайта басыңыз.')}catch(err){btn.classList.remove('rec');rec=null;vtoast('Микрофонды қосу мүмкін болмады: '+err.message)}};
-  start(ru?'ru-RU':'kk-KZ')}}
+   rec.onend=()=>{clearTimeout(idle);btn.classList.remove('rec');rec=null;if(heard){input.focus();vtoast(o.done?'Мәтінді тексеріп, қажет болса түзетіңіз, сосын «Жіберу» басыңыз.':'Мәтінді тексеріңіз, сосын «ЖИ толтырып тексерсін» басыңыз.')}};
+   btn.classList.add('rec');try{rec.start();arm();vtoast('🎤 Тыңдап тұрмын ('+(lang==='ru-RU'?'орысша':'қазақша')+'). Анық сөйлеңіз; біткен соң 🎤 қайта басыңыз. Тілді ауыстыру — '+(lang==='ru-RU'?'РУС':'ҚАЗ')+' батырмасы.')}catch(err){btn.classList.remove('rec');rec=null;vtoast('Микрофонды қосу мүмкін болмады: '+err.message)}};
+  start(vlang())}}
 voiceInput($('#fmic'),$('#fdesc'),{append:true});
 
 
@@ -1013,7 +1018,7 @@ fab.onclick=openChat;$('#chatx').onclick=closeChat;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!drawer.hidden&&!lb.classList.contains('open'))closeChat()});
 window.addEventListener('hashchange',()=>{if(location.hash==='#help')closeChat()});
 /* дауыспен сұрау (браузер қолдаса) */
-voiceInput($('#mic'),$('#aq'),{done:v=>send(v)});
+voiceInput($('#mic'),$('#aq'),{done:true});
 
 
 /* ---------- кеңестер ---------- */
