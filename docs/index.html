@@ -887,7 +887,7 @@ $('#fillform').onsubmit=async e=>{e.preventDefault();const t=$('#fdesc').value.t
  if(!window.UP_STATIC)try{const r=await fetch('/api/fill',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:t})});
   if(r.ok)d=await r.json();else{let j={};try{j=await r.json()}catch(_){}if(r.status===400||r.status===422){$('#fmsg').textContent=j.error||'Қате';b.disabled=false;b.textContent='ЖИ толтырып тексерсін';return}note='ЖИ қазір қолжетімсіз ('+(j.error||r.status)+') — мәтін қарапайым тәсілмен талданды, кейбір мән табылмауы мүмкін.'}}
  catch(_){note='Интернет жоқ — мәтін қарапайым тәсілмен талданды.'}
- else if(window.UP_AI)try{d=await UP_AI.fill(t)}catch(e){note=e&&e.code==='not_granted'?'ЖИ-ге рұқсат берілмеді — мәтін қарапайым тәсілмен талданды.':'ЖИ қазір қолжетімсіз — мәтін қарапайым тәсілмен талданды.'}
+ else if(window.UP_AI)try{d=await UP_AI.fill(t,w=>{b.textContent='ЖИ кезегі: '+w+' с…'})}catch(e){note=e&&e.code==='not_granted'?'ЖИ-ге рұқсат берілмеді — мәтін қарапайым тәсілмен талданды.':'ЖИ қазір қолжетімсіз — мәтін қарапайым тәсілмен талданды.'}
  if(!d)d=localParse(t);
  showFill(applyFill(d),d,note);b.disabled=false;b.textContent='ЖИ толтырып тексерсін'};
 if(window.SpeechRecognition||window.webkitSpeechRecognition){const S2=window.SpeechRecognition||window.webkitSpeechRecognition,fm=$('#fmic');fm.hidden=false;let rc=null;

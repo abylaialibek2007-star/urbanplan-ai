@@ -7,10 +7,17 @@ const KEYS=["obj","area","green","st","fh","sys","seis","joint","fc","dist","lan
 const ENUM={obj:["q","b"],sys:["brick","frame","panel"],fc:["I","II","III","IV","V"],lift:["1","0"],seis:["6","7","8","9"]};
 /* Екі жол: Claude ішінде — claude.ai «sample» (нағыз Claude); кәдімгі браузерде (GitHub Pages) — кілтсіз тегін Pollinations ЖИ. */
 const FREE="https://text.pollinations.ai/openai";
-async function free(input,o){try{return await free1(input,o)}catch(e){if(e.name==="AbortError"||/403/.test(e.message))throw e;await new Promise(r=>setTimeout(r,1500));return free1(input,o)}}
+/* Тегін лимит: бір IP-ден ~45 с сайын бір жауап. Лимитке тисе — Retry-After бойынша күтіп, қайта сұраймыз (санап тұрып). */
+async function free(input,o){o=o||{};let waited=0;
+ for(let i=0;;i++){try{return await free1(input,o)}catch(e){
+  if(e.wait&&waited<150){let w=Math.min(Math.max(e.wait,3),60)+1;waited+=w;
+   for(;w>0;w--){o.onWait&&o.onWait(w);await new Promise(r=>setTimeout(r,1000))}continue}
+  if(i===0&&!e.wait&&e.name!=="AbortError"&&!/403/.test(e.message)){await new Promise(r=>setTimeout(r,1500));continue}
+  throw e}}}
 async function free1(input,o){o=o||{};const msgs=typeof input==="string"?[{role:"user",content:input}]:input;
  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),90000);
  try{const r=await fetch(FREE,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({model:"openai",messages:msgs,...(o.json?{response_format:{type:"json_object"}}:{})}),signal:ctl.signal});
+  if(r.status===402||r.status===429){const e=new Error("ЖИ лимиті");e.code="rate_limited";e.wait=parseInt(r.headers.get("retry-after")||"45",10)||45;throw e}
   if(!r.ok){let m="";try{m=(await r.json()).error||""}catch(_){}const e=new Error("http "+r.status+(m?": "+m:""));e.code=r.status===429?"rate_limited":"http";throw e}
   const j=await r.json();const t=j&&j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content||"";if(o.onText)o.onText({text:t});return{text:t}}finally{clearTimeout(to)}}
 let sp=null;
@@ -24,13 +31,13 @@ function flat(d){const o={};for(const k of KEYS)o[k]=null;
  o.summary=typeof(d&&d.summary)==="string"?d.summary:"";return o}
 window.UP_AI={
  ready:async()=>!!(await get()),
- async fill(text){const s=await get();if(!s)throw new Error("no-ai");
-  const r=await s(FILL_SYSTEM+'\n\nReturn ONLY one JSON object, no prose, shape: {"values":[{"field":"...","value":"..."}],"assumed":[{"field":"...","why":"..."}],"summary":"..."}.\n\n<description>\n'+text.slice(0,3000)+'\n</description>',s===free?{json:true}:{modelTier:"quick"});
+ async fill(text,onWait){const s=await get();if(!s)throw new Error("no-ai");
+  const r=await s(FILL_SYSTEM+'\n\nReturn ONLY one JSON object, no prose, shape: {"values":[{"field":"...","value":"..."}],"assumed":[{"field":"...","why":"..."}],"summary":"..."}.\n\n<description>\n'+text.slice(0,3000)+'\n</description>',s===free?{json:true,onWait}:{modelTier:"quick"});
   return flat(pickJSON(r.text))},
  async chat(msgs,project,onText,kb){const s=await get();if(!s)throw new Error("no-ai");
   const kbt=(kb||[]).slice(0,120).map(e=>"- "+e[1]+": "+e[2]+" ("+e[3]+(e[4]?", "+e[4]:"")+")").join("\n");
   const sys=CHAT_SYSTEM+"\n\nKnowledge base:\n"+kbt+(project&&project.trim()?"\n\n<project_check>\n"+project.slice(0,8000)+"\n</project_check>":"");
   const m=msgs.map(x=>({role:x.role,content:String(x.content)}));m[0]={role:"user",content:"<instructions>\n"+sys+"\n</instructions>\n\n"+m[0].content};
-  const r=await s(m,{cache:false,onText:o=>onText&&onText(o.text)});if(!r.text||!r.text.trim())throw new Error("бос");return r.text}
+  const r=await s(m,{cache:false,onText:o=>onText&&onText(o.text),...(s===free?{onWait:w=>onText&&onText("⏳ Тегін ЖИ кезегі: "+w+" с күте тұрыңыз…")}:{})});if(!r.text||!r.text.trim())throw new Error("бос");return r.text}
 };
 })();
