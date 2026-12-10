@@ -1,6 +1,6 @@
 /* UrbanPlan AI — service worker: қосымша интернетсіз де ашылады.
    Сайтты жаңартқанда VERSION-ды өзгертіңіз, сонда пайдаланушыларда жаңа нұсқа жүктеледі. */
-const VERSION = 'gh-up-v15';
+const VERSION = 'gh-up-v16';
 const SHELL = ['./', './index.html', './kb.json', './three.js', './review.js', './vendor/dxf-parser.js', './vendor/pdf.min.js', './manifest.webmanifest', './favicon.ico',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png'];
 
