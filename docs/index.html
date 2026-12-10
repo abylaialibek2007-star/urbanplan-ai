@@ -940,7 +940,8 @@ const msgs=$('#msgs');
 const mkAdd=box=>(cls,t)=>{const d=document.createElement('div');d.className='m '+cls;d.textContent=t;box.appendChild(d);box.scrollTop=box.scrollHeight;return d};
 const add=mkAdd(msgs);
 function top(q,n){return KB.map(e=>[score(q,e),e]).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,n).map(x=>x[1])}
-function local(q){const t=top(q,2);if(!t.length||score(q,t[0])<3)return['Бұл сұрақ бойынша базада сенімді жазба таппадым. Сұрақты нақтылаңыз (мысалы: «өрт», «тігіс», «жасыл аймақ») немесе нақты жобада қолданыстағы норманы тексеріңіз.',''];
+const HI=/^(с[аә]л[еeаә]+м\S*|салам\S*|привет\S*|здравств\S*|hi|hello|сәлеметсіз\S*|ассалау\S*|қалайсың\S*|как дела\S*)[\s!.?,]*$/i;
+function local(q){if(HI.test(q.trim()))return['Сәлем! Мен — UrbanPlan көмекшісімін. Норма, сейсмика, өрт қауіпсіздігі, көгалдандыру немесе жобаңыздың тексеру нәтижесі туралы сұраңыз. Мысалы: «өрт жолының ені қанша?» немесе «Алматыда неше қабат салуға болады?»',''];const t=top(q,2);if(!t.length||score(q,t[0])<3)return['Бұл сұрақ бойынша базада сенімді жазба таппадым. Сұрақты нақтылаңыз (мысалы: «өрт», «тігіс», «жасыл аймақ») немесе нақты жобада қолданыстағы норманы тексеріңіз.',''];
  return[t[0][1]+': '+t[0][2]+(t[1]?'\n\nҚатысты: '+t[1][1]+' — '+t[1][2]:''),'Дереккөз: '+t.map(e=>e[3]+' ('+e[4]+')').join('; ')]}
 /* ЖИ (Claude) — сервердегі /api/chat функциясы арқылы; API кілті браузерде жоқ.
    makeChat — бір чат «қозғалтқышы»: негізгі ЖИ-көмекші де, Тексергіштегі чат та осыны қолданады. */
@@ -957,7 +958,7 @@ function makeChat(box,input,project){const hist=[],put=mkAdd(box);let busy=false
  async function send(q){q=String(q).trim().slice(0,1500);if(!q||busy)return;busy=true;put('u',q);input.value='';
   const d=put('a','Ойланып жатырмын');d.classList.add('wait');
   try{const t=await ask(q,d);hist.push({role:'user',content:q},{role:'assistant',content:t});while(hist.length>MAXH)hist.splice(0,2);setMode(true)}
-  catch(e){d.classList.remove('wait');const[t,src]=local(q);d.textContent=t;if(src){const sm=document.createElement('small');sm.textContent=src;d.appendChild(sm)}setMode(false)}
+  catch(e){d.classList.remove('wait');const[t,src]=local(q);d.textContent=t;if(window.UP_AI){const n=document.createElement('small');n.textContent='ЖИ жауап бермеді ('+String(e&&e.message||e).slice(0,80)+') — база бойынша жауап.';d.appendChild(n)}if(src){const sm=document.createElement('small');sm.textContent=src;d.appendChild(sm)}setMode(false)}
   box.scrollTop=box.scrollHeight;busy=false}
  return{send,put,clear(){hist.length=0;box.innerHTML=''}}}
 let ctxTxt='';/* ЖИ-сарапшының соңғы есебі (болса) — чатқа контекст ретінде беріледі */

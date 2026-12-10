@@ -7,10 +7,11 @@ const KEYS=["obj","area","green","st","fh","sys","seis","joint","fc","dist","lan
 const ENUM={obj:["q","b"],sys:["brick","frame","panel"],fc:["I","II","III","IV","V"],lift:["1","0"],seis:["6","7","8","9"]};
 /* Екі жол: Claude ішінде — claude.ai «sample» (нағыз Claude); кәдімгі браузерде (GitHub Pages) — кілтсіз тегін Pollinations ЖИ. */
 const FREE="https://text.pollinations.ai/openai";
-async function free(input,o){o=o||{};const msgs=typeof input==="string"?[{role:"user",content:input}]:input;
+async function free(input,o){try{return await free1(input,o)}catch(e){if(e.name==="AbortError"||/403/.test(e.message))throw e;await new Promise(r=>setTimeout(r,1500));return free1(input,o)}}
+async function free1(input,o){o=o||{};const msgs=typeof input==="string"?[{role:"user",content:input}]:input;
  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),90000);
  try{const r=await fetch(FREE,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({model:"openai",messages:msgs,...(o.json?{response_format:{type:"json_object"}}:{})}),signal:ctl.signal});
-  if(!r.ok){const e=new Error("http "+r.status);e.code=r.status===429?"rate_limited":"http";throw e}
+  if(!r.ok){let m="";try{m=(await r.json()).error||""}catch(_){}const e=new Error("http "+r.status+(m?": "+m:""));e.code=r.status===429?"rate_limited":"http";throw e}
   const j=await r.json();const t=j&&j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content||"";if(o.onText)o.onText({text:t});return{text:t}}finally{clearTimeout(to)}}
 let sp=null;
 function get(){if(!sp)sp=(async()=>{if(window.claude&&window.claude.use){try{const s=await window.claude.use("sample");if(s)return s}catch(_){}}return location.protocol.startsWith("http")?free:null})();return sp}
