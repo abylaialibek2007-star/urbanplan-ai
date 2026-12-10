@@ -887,6 +887,7 @@ $('#fillform').onsubmit=async e=>{e.preventDefault();const t=$('#fdesc').value.t
  if(!window.UP_STATIC)try{const r=await fetch('/api/fill',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:t})});
   if(r.ok)d=await r.json();else{let j={};try{j=await r.json()}catch(_){}if(r.status===400||r.status===422){$('#fmsg').textContent=j.error||'Қате';b.disabled=false;b.textContent='ЖИ толтырып тексерсін';return}note='ЖИ қазір қолжетімсіз ('+(j.error||r.status)+') — мәтін қарапайым тәсілмен талданды, кейбір мән табылмауы мүмкін.'}}
  catch(_){note='Интернет жоқ — мәтін қарапайым тәсілмен талданды.'}
+ else if(window.UP_AI)try{d=await UP_AI.fill(t)}catch(e){note=e&&e.code==='not_granted'?'ЖИ-ге рұқсат берілмеді — мәтін қарапайым тәсілмен талданды.':'ЖИ қазір қолжетімсіз — мәтін қарапайым тәсілмен талданды.'}
  if(!d)d=localParse(t);
  showFill(applyFill(d),d,note);b.disabled=false;b.textContent='ЖИ толтырып тексерсін'};
 if(window.SpeechRecognition||window.webkitSpeechRecognition){const S2=window.SpeechRecognition||window.webkitSpeechRecognition,fm=$('#fmic');fm.hidden=false;let rc=null;
@@ -947,7 +948,7 @@ const MAXH=16;
 const md=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#{1,4}\s*(.+)$/gm,'<b>$1</b>').replace(/^(\s*)[-*•]\s+/gm,'$1• ');
 const setMode=on=>{const m=$('#aimode');m.textContent=on?'ЖИ қосулы':'Офлайн: база бойынша іздеу';m.classList.toggle('on',on)};
 function makeChat(box,input,project){const hist=[],put=mkAdd(box);let busy=false;
- async function ask(q,d){if(window.UP_STATIC)throw new Error('static');const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),120000);
+ async function ask(q,d){if(window.UP_STATIC){if(!window.UP_AI)throw new Error('static');return UP_AI.chat([...hist,{role:'user',content:q}],project(),t=>{d.classList.remove('wait');d.innerHTML=md(t);box.scrollTop=box.scrollHeight},KB)}const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),120000);
   try{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({messages:[...hist,{role:'user',content:q}],project:project().slice(0,8000)}),signal:ctl.signal});
    if(!r.ok||!r.body||!/text\/plain/.test(r.headers.get('content-type')||''))throw new Error('http '+r.status);
    const rd=r.body.getReader(),dec=new TextDecoder();let t='';
