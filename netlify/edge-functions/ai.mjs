@@ -129,50 +129,56 @@ async function chat(req, client) {
 }
 
 function apiErr(e) {
+  const dbg = env("UP_DEBUG") ? { detail: String(e?.status) + " " + String(e?.message).slice(0, 400) } : {};
   console.error("Claude API error", e?.status, e?.message);
-  if (e instanceof Anthropic.RateLimitError) return json(429, { error: "Сұрау көп, сәлден соң қайталаңыз" });
-  if (e instanceof Anthropic.AuthenticationError) return json(502, { error: "API кілті жарамсыз" });
-  if (e instanceof Anthropic.BadRequestError) return json(400, { error: "ЖИ сұрауды қабылдамады (файл тым үлкен немесе пішімі қате)" });
-  return json(502, { error: "ЖИ қызметі уақытша қолжетімсіз" });
+  if (e instanceof Anthropic.RateLimitError) return json(429, { error: "Сұрау көп, сәлден соң қайталаңыз", ...dbg });
+  if (e instanceof Anthropic.AuthenticationError) return json(502, { error: "API кілті жарамсыз", ...dbg });
+  if (e instanceof Anthropic.BadRequestError) return json(400, { error: "ЖИ сұрауды қабылдамады (файл тым үлкен немесе пішімі қате)", ...dbg });
+  return json(502, { error: "ЖИ қызметі уақытша қолжетімсіз", ...dbg });
 }
 
 
 /* ---------------- /api/fill: сипаттамадан калькулятор өрістерін толтыру ---------------- */
-const N = { anyOf: [{ type: "number" }, { type: "null" }] };
+const FILL_KEYS = ["obj", "area", "green", "st", "fh", "sys", "seis", "joint", "fc", "dist", "lane", "wall", "play", "waste", "rest", "park", "lift", "ceil", "foot"];
+const FILL_ENUM = { obj: ["q", "b"], sys: ["brick", "frame", "panel"], fc: ["I", "II", "III", "IV", "V"], lift: ["1", "0"], seis: ["6", "7", "8", "9"] };
+// Тек табылған өрістер тізімі: union түрлері жоқ (API union-параметрлерді шектейді).
 const FILL_SCHEMA = {
   type: "object", additionalProperties: false,
   properties: {
-    obj: { anyOf: [{ type: "string", enum: ["q", "b"] }, { type: "null" }] },
-    area: N, green: N, st: N, fh: N,
-    sys: { anyOf: [{ type: "string", enum: ["brick", "frame", "panel"] }, { type: "null" }] },
-    seis: { anyOf: [{ type: "integer", enum: [6, 7, 8, 9] }, { type: "null" }] },
-    joint: N,
-    fc: { anyOf: [{ type: "string", enum: ["I", "II", "III", "IV", "V"] }, { type: "null" }] },
-    dist: N, lane: N, wall: N, play: N, waste: N, rest: N, park: N,
-    lift: { anyOf: [{ type: "string", enum: ["1", "0"] }, { type: "null" }] },
-    ceil: N, foot: N,
+    values: { type: "array", items: { type: "object", additionalProperties: false, properties: { field: { type: "string", enum: FILL_KEYS }, value: { type: "string" } }, required: ["field", "value"] } },
     assumed: { type: "array", items: { type: "object", additionalProperties: false, properties: { field: { type: "string" }, why: { type: "string" } }, required: ["field", "why"] } },
     summary: { type: "string" },
   },
-  required: ["obj", "area", "green", "st", "fh", "sys", "seis", "joint", "fc", "dist", "lane", "wall", "play", "waste", "rest", "park", "lift", "ceil", "foot", "assumed", "summary"],
+  required: ["values", "assumed", "summary"],
 };
+function flattenFill(d) {
+  const out = Object.fromEntries(FILL_KEYS.map((k) => [k, null]));
+  for (const { field, value } of d.values || []) {
+    if (!FILL_KEYS.includes(field)) continue;
+    const v = String(value).trim();
+    if (FILL_ENUM[field]) { const u = field === "fc" ? v.toUpperCase() : v; if (FILL_ENUM[field].includes(u)) out[field] = field === "seis" ? +u : u; continue; }
+    const n = parseFloat(v.replace(",", ".")); if (Number.isFinite(n) && n >= 0) out[field] = n;
+  }
+  return { ...out, assumed: Array.isArray(d.assumed) ? d.assumed : [], summary: typeof d.summary === "string" ? d.summary : "" };
+}
 const FILL_SYSTEM = `You fill in the form of the UrbanPlan AI compliance calculator (Kazakhstan building norms) from a user's free-text description of their project. The user writes in Kazakh, Russian or English, possibly informally, with typos or mixed languages.
 
+Return "values": one {field, value} item per field you can fill, value as a plain string (a number without units, or the code given below). Omit fields you cannot fill.
 Form fields (units are fixed; convert if the user used other units, e.g. m² → ha for areas, cm → m):
 - obj: "q" residential quarter / several buildings, "b" a single building plot.
 - area: site area, ha. green: landscaped (green) area, ha. If the user gives green share in %, compute green = area × %/100 (only if area is known).
 - st: number of storeys. fh: storey height (floor-to-floor), m. ceil: room height floor-to-ceiling, m (only if stated).
 - sys: structural system: "brick" (brick/stone masonry, кірпіш, кирпич), "frame" (monolithic reinforced-concrete frame, монолит, каркас), "panel" (large-panel, панель).
-- seis: seismic intensity, points 6–9. joint: anti-seismic joint width, mm.
+- seis: seismic intensity in points: "6", "7", "8" or "9". joint: anti-seismic joint width, mm.
 - fc: fire-resistance degree I–V.
 - dist: distance between buildings, m. lane: fire lane width, m. wall: distance from fire lane to the building wall, m.
 - play: children's playground to windows, m. waste: waste containers to windows, m. rest: adult rest area to windows, m. park: open parking to windows, m.
 - lift: "1" lift present, "0" no lift. foot: building footprint, m².
 
 Rules:
-- Use only values stated or clearly implied by the text. Never invent a number. If a value is not given, return null for it.
-- One exception: seis may be taken from the city using the Kazakhstan seismic zoning (e.g. Алматы 9, Талдықорған 8–9, Шымкент 7–8, Тараз 8, Өскемен 7; Астана, Орал, Атырау, Ақтөбе → 6). If unsure about a city, leave it null. List this in "assumed" with a short reason in Kazakh, and also list there any unit conversion or computation you did (field + how).
-- Do not fill storey height, room height or any distance from typical values; leave them null unless stated.
+- Use only values stated or clearly implied by the text. Never invent a number. If a value is not given, leave that field out.
+- One exception: seis may be taken from the city using the Kazakhstan seismic zoning (e.g. Алматы 9, Талдықорған 8–9, Шымкент 7–8, Тараз 8, Өскемен 7; Астана, Орал, Атырау, Ақтөбе → 6). If unsure about a city, leave it out. List this in "assumed" with a short reason in Kazakh, and also list there any unit conversion or computation you did (field + how).
+- Do not fill storey height, room height or any distance from typical values; leave them out unless stated.
 - "summary": 1–2 short sentences in the user's language: what the project is and which important data are missing.`;
 
 async function fillForm(req, client) {
@@ -191,7 +197,7 @@ async function fillForm(req, client) {
   } catch (e) { return apiErr(e); }
   if (msg.stop_reason === "refusal") return json(422, { error: "ЖИ бұл мәтінді өңдемеді. Жобаны басқаша сипаттап көріңіз." });
   const txt = msg.content.filter((c) => c.type === "text").map((c) => c.text).join("");
-  try { return json(200, JSON.parse(txt)); } catch { return json(502, { error: "ЖИ жауабы толық келмеді, қайталаңыз" }); }
+  try { return json(200, flattenFill(JSON.parse(txt))); } catch { return json(502, { error: "ЖИ жауабы толық келмеді, қайталаңыз" }); }
 }
 
 /* ---------------- /api/review ---------------- */
@@ -225,12 +231,14 @@ async function review(req, client) {
   }
   content.push({ type: "text", text: `Нысан түрі (пайдаланушы көрсеткен): ${b.obj || "көрсетілмеген — өзің анықта"}\nҚала: ${b.city || "көрсетілмеген"}\nПайдаланушы ескертпесі: ${b.note || "жоқ"}\n\nОсы жобаны ҚР нормалары бойынша тексеріп, нәтижені JSON түрінде бер.` });
 
-  const tools = b.web ? [
+  // Netlify AI Gateway: веб-іздеу құралдары жоқ, ал edge-функция ағыны ~60 с-та үзіледі → жылдам режим
+  const gw = /netlify/i.test(env("ANTHROPIC_BASE_URL") || "");
+  const tools = b.web && !gw ? [
     { type: "web_search_20260318", name: "web_search", max_uses: 6, allowed_domains: KZ_DOMAINS, user_location: { type: "approximate", country: "KZ" } },
     { type: "web_fetch_20260318", name: "web_fetch", max_uses: 6, allowed_domains: KZ_DOMAINS, max_content_tokens: 25000 },
   ] : undefined;
   const base = {
-    model: MODEL(), max_tokens: 32000, output_config: { effort: "medium" },
+    model: MODEL(), max_tokens: gw ? 12000 : 32000, output_config: { effort: gw ? "low" : "medium" },
     system: [{ type: "text", text: REVIEW_SYSTEM, cache_control: { type: "ephemeral" } }],
     ...(tools ? { tools } : {}), betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
   };
@@ -241,10 +249,12 @@ async function review(req, client) {
       const send = (o) => { try { ctrl.enqueue(enc.encode(JSON.stringify(o) + "\n")); } catch { /* клиент жабылды */ } };
       const beat = setInterval(() => send({ t: "p" }), 8000); // байланыс үзілмесін
       send({ t: "s", m: "ЖИ файлды қабылдады" });
+      if (b.web && gw) send({ t: "s", m: "Веб-іздеу бұл серверде жоқ — ЖИ ішкі нормалар базасымен тексереді" });
       const messages = [{ role: "user", content }];
-      try {
+      let noTools = false;
+      for (let attempt = 0; attempt < 2; attempt++) try {
         for (let turn = 0; turn < 5; turn++) {
-          const stream = client.beta.messages.stream({ ...base, messages });
+          const stream = client.beta.messages.stream({ ...base, ...(noTools ? { tools: undefined } : {}), messages });
           const tq = {};
           for await (const ev of stream) {
             if (ev.type === "content_block_start") {
@@ -270,9 +280,15 @@ async function review(req, client) {
           else if (msg.stop_reason === "max_tokens") send({ t: "s", m: "Есеп тым ұзын болды — соңы қысқартылуы мүмкін" });
           break;
         }
+        break;
       } catch (e) {
         console.error("review error", e?.status, e?.message);
-        send({ t: "e", m: e instanceof Anthropic.RateLimitError ? "Сұрау көп, 1 минуттан соң қайталаңыз" : e instanceof Anthropic.AuthenticationError ? "API кілті жарамсыз" : e instanceof Anthropic.BadRequestError ? "ЖИ сұрауды қабылдамады: файл тым үлкен немесе пішімі қате" : "ЖИ қызметі уақытша қолжетімсіз" });
+        // Кейбір шлюздер (мыс. Netlify AI Gateway) веб-іздеу құралдарын қабылдамайды → құралсыз қайталау
+        if (attempt === 0 && tools && !noTools && e instanceof Anthropic.BadRequestError && messages.length === 1) {
+          noTools = true; send({ t: "s", m: "Веб-іздеу қолжетімсіз — ЖИ ішкі нормалар базасымен тексереді" }); continue;
+        }
+        send({ t: "e", m: e instanceof Anthropic.RateLimitError ? "Сұрау көп, 1 минуттан соң қайталаңыз" : e instanceof Anthropic.AuthenticationError ? "API кілті жарамсыз" : e instanceof Anthropic.BadRequestError ? "ЖИ сұрауды қабылдамады: файл тым үлкен немесе пішімі қате" : "ЖИ қызметі уақытша қолжетімсіз", ...(env("UP_DEBUG") ? { dbg: String(e?.status) + " " + String(e?.message).slice(0, 300) } : {}) });
+        break;
       }
       clearInterval(beat); send({ t: "end" }); ctrl.close();
     },
