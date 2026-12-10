@@ -2,7 +2,7 @@
 <html lang="kk">
 <head>
 <meta charset="utf-8">
-<script>window.UP_STATIC=1;document.documentElement.classList.add('static')</script>
+<script>window.UP_STATIC=1;document.documentElement.classList.add('static')</script><script src="claude-ai.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>UrbanPlan AI</title>
 <meta name="description" content="ҚР қала құрылысы, сейсмика және өрт қауіпсіздігі нормаларын тексеретін ЖИ-көмекші. Телефонға қосымша ретінде орнатылады.">
@@ -462,8 +462,8 @@ body.printing .fab,body.printing .drawer{display:none!important}
 <section class="band first">
  <div class="wrap">
   <h1 class="h2">Тексергіш</h1>
-  <p class="lead">Үйіңіздің деректерін қарапайым сөзбен жазыңыз — калькулятор мәтіннен сандарды өзі тауып, ҚР нормалары бойынша бірден тексереді.</p>
-  <div class="ctabs" role="tablist"><button class="btn on" role="tab" aria-selected="true" data-ct="calc">✦ Калькулятор: үйді сипаттап жазыңыз</button><button class="btn" role="tab" aria-selected="false" data-ct="ai">Файлды тексеру (PDF / DXF)</button></div>
+  <p class="lead">Үйіңіздің деректерін қарапайым сөзбен жазыңыз — ЖИ мәтіннен сандарды өзі тауып, ҚР нормалары бойынша бірден тексереді.</p>
+  <div class="ctabs" role="tablist"><button class="btn on" role="tab" aria-selected="true" data-ct="calc">✦ ЖИ-калькулятор: үйді сипаттап жазыңыз</button><button class="btn" role="tab" aria-selected="false" data-ct="ai">Файлды тексеру (PDF / DXF)</button></div>
 
   <div id="ct-ai" hidden>
    <div class="aiwrap">
@@ -502,11 +502,11 @@ body.printing .fab,body.printing .drawer{display:none!important}
 
   <div id="ct-calc">
    <form class="panel aifill" id="fillform">
-    <h3 style="margin:0 0 6px">✦ Үйді сипаттаңыз — калькулятор өзі толтырып, тексереді</h3>
-    <p class="note" style="margin:0 0 10px">Қазақша немесе орысша. Әр шаманы атымен және өлшем бірлігімен жазыңыз (мысалы: «өрт жолының ені 4 м»). Бұл нұсқада мәтінді ЖИ емес, қарапайым ережелер оқиды.</p>
+    <h3 style="margin:0 0 6px">✦ Үйді сипаттаңыз — ЖИ өзі толтырып, тексереді</h3>
+    <p class="note" style="margin:0 0 10px">Қазақша, орысша немесе ағылшынша, еркін түрде. Мәтінді ЖИ оқиды; ЖИ қолжетімсіз болса — қарапайым ережелер (онда әр шаманы атымен және бірлігімен жазыңыз).</p>
     <div class="fillrow"><textarea id="fdesc" rows="4" maxlength="3000" placeholder="Мысалы: Алматыда 12 қабатты монолитті тұрғын үй, қабат биіктігі 3 м, учаске 1,2 га, оның 0,25 га көгал. Көрші үйге дейін 18 м, өрт жолының ені 4 м, қабырғадан 6 м. Балалар алаңы терезеден 15 м, қоқыс контейнерлері 25 м. Отқа төзімділік II, тігіс 150 мм, лифт бар."></textarea>
      <button class="btn mic" id="fmic" type="button" aria-label="Дауыспен айту" title="Дауыспен айту" hidden>🎤</button></div>
-    <div class="cta" style="margin:12px 0 0"><button class="btn pri" type="submit" id="fgo">Толтырып тексеру</button><button class="btn sm" type="button" id="fex">Мысал мәтін</button></div>
+    <div class="cta" style="margin:12px 0 0"><button class="btn pri" type="submit" id="fgo">ЖИ толтырып тексерсін</button><button class="btn sm" type="button" id="fex">Мысал мәтін</button></div>
     <div id="fmsg" class="note" aria-live="polite"></div>
    </form>
 
@@ -889,7 +889,7 @@ $('#fillform').onsubmit=async e=>{e.preventDefault();const t=$('#fdesc').value.t
  catch(_){note='Интернет жоқ — мәтін қарапайым тәсілмен талданды.'}
  else if(window.UP_AI)try{d=await UP_AI.fill(t)}catch(e){note=e&&e.code==='not_granted'?'ЖИ-ге рұқсат берілмеді — мәтін қарапайым тәсілмен талданды.':'ЖИ қазір қолжетімсіз — мәтін қарапайым тәсілмен талданды.'}
  if(!d)d=localParse(t);
- showFill(applyFill(d),d,note);b.disabled=false;b.textContent='Толтырып тексеру'};
+ showFill(applyFill(d),d,note);b.disabled=false;b.textContent='ЖИ толтырып тексерсін'};
 if(window.SpeechRecognition||window.webkitSpeechRecognition){const S2=window.SpeechRecognition||window.webkitSpeechRecognition,fm=$('#fmic');fm.hidden=false;let rc=null;
  fm.onclick=()=>{if(rc){rc.stop();return}rc=new S2();const ta=$('#fdesc'),base=ta.value?ta.value.trim()+' ':'';rc.lang=/[а-яё]/i.test(ta.value)&&!/[әғқңөұүһі]/i.test(ta.value)?'ru-RU':'kk-KZ';rc.interimResults=true;
   rc.onresult=ev=>{ta.value=base+[...ev.results].map(r=>r[0].transcript).join('')};rc.onend=rc.onerror=()=>{fm.classList.remove('rec');rc=null};fm.classList.add('rec');rc.start()}}
@@ -1064,7 +1064,7 @@ document.addEventListener('keydown',e=>{if(!lb.classList.contains('open'))return
 drawFac();
 
 /* ---------- FAQ ---------- */
-const FAQ=[['Тіркелу керек пе? ЖИ қайда?','Бұл — серверсіз нұсқа (GitHub Pages): тіркелу жоқ, сайт бірден ашылады. Калькулятор мәтінді қарапайым ережелермен оқиды, ассистент 43 жазбалы база бойынша іздейді. Claude ЖИ-і, PDF/DXF сараптамасы және аккаунттар серверлі нұсқада жұмыс істейді.'],['Тексергіштің нәтижесі ресми қорытынды бола ма?','Жоқ. Бұл — алдын ала тексеру құралы. Жобалық шешімді лицензиясы бар маман мен сараптама бекітеді.'],
+const FAQ=[['Тіркелу керек пе? ЖИ қайда?','Бұл — серверсіз нұсқа (GitHub Pages): тіркелу жоқ, сайт бірден ашылады. ЖИ-калькулятор мен ЖИ-көмекші тегін ашық ЖИ қызметі (Pollinations) арқылы жұмыс істейді; ол уақытша қолжетімсіз болса, калькулятор мәтінді қарапайым ережелермен оқиды, ассистент 43 жазбалы база бойынша іздейді. PDF/DXF сараптамасы мен аккаунттар серверлі (Netlify + Claude) нұсқада.'],['Тексергіштің нәтижесі ресми қорытынды бола ма?','Жоқ. Бұл — алдын ала тексеру құралы. Жобалық шешімді лицензиясы бар маман мен сараптама бекітеді.'],
  ['«Тексеру қажет» белгісі нені білдіреді?','Бұл мәннің нақты пункті мен шамасы біздің дереккөздерде расталмағанын білдіреді. Нақты жобада қолданыстағы норманың мәтінін қараңыз.'],
  ['DWG сызбасын жүктеуге бола ма?','Әзірге жоқ — DWG келесі кезеңде қосылады. Қазір мәтіні бар PDF оқылады; сканерленген PDF оқылмайды.'],
  ['Қосымша 4 тексеріс неге міндетті емес?','Олардың мәндері «тексеру қажет» деп белгіленген. Өріс бос болса, тексеріс есептелмейді — сондықтан Алматы мен Орал мысалдарының нәтижесі өзгермейді.'],

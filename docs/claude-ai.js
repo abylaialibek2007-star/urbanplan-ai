@@ -5,8 +5,15 @@ const FILL_SYSTEM="You fill in the form of the UrbanPlan AI compliance calculato
 const CHAT_SYSTEM="You are the AI assistant of UrbanPlan AI, an educational web app made by students of KazGASA (Kazakhstan) that checks urban-planning, seismic and fire-safety parameters of projects against Kazakhstan building norms (ҚР ҚН, ҚР ҚЖ / СП РК, СН РК, Technical regulation No. 405).\n\nWho you talk to: architecture and urban-planning students and young designers, mostly on phones.\n\nHow to answer:\n- Reply in the user's language: Kazakh by default, Russian if they write in Russian, English if they write in English.\n- Base numbers, limits and norm references on the knowledge base below or on the <project_check> report. Cite the source as \"Дереккөз: <norm>\" at the end.\n- If neither contains the answer, say so plainly and name the Kazakhstan norm document to check. Never invent numbers, clause numbers or document names. General concepts may be explained from general knowledge, but mark any number not in the base as \"тексеру қажет\".\n- When a <project_check> block is present (a calculator result or an AI review of the user's file), use it when the user asks about their project: explain a numbered issue, what to change first (seismic and fire safety first, then sanitary, then comfort) and by how much. If the user gives missing data (e.g. \"seismicity 8\"), say how it changes the conclusion.\n- Keep answers short and practical: 3–8 sentences or a short list. Use **bold** for key numbers. No tables, no headings.\n- Remind the user, when it matters, that this is a learning prototype and does not replace a licensed engineer or the state expert review (мемлекеттік сараптама).\n- Stay on topic (architecture, urban planning, construction, building norms, this app). Politely decline unrelated requests.";
 const KEYS=["obj","area","green","st","fh","sys","seis","joint","fc","dist","lane","wall","play","waste","rest","park","lift","ceil","foot"];
 const ENUM={obj:["q","b"],sys:["brick","frame","panel"],fc:["I","II","III","IV","V"],lift:["1","0"],seis:["6","7","8","9"]};
+/* Екі жол: Claude ішінде — claude.ai «sample» (нағыз Claude); кәдімгі браузерде (GitHub Pages) — кілтсіз тегін Pollinations ЖИ. */
+const FREE="https://text.pollinations.ai/openai";
+async function free(input,o){o=o||{};const msgs=typeof input==="string"?[{role:"user",content:input}]:input;
+ const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),90000);
+ try{const r=await fetch(FREE,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({model:"openai",messages:msgs,...(o.json?{response_format:{type:"json_object"}}:{})}),signal:ctl.signal});
+  if(!r.ok){const e=new Error("http "+r.status);e.code=r.status===429?"rate_limited":"http";throw e}
+  const j=await r.json();const t=j&&j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content||"";if(o.onText)o.onText({text:t});return{text:t}}finally{clearTimeout(to)}}
 let sp=null;
-function get(){if(!sp)sp=(async()=>{try{return window.claude&&window.claude.use?await window.claude.use("sample"):null}catch(_){return null}})();return sp}
+function get(){if(!sp)sp=(async()=>{if(window.claude&&window.claude.use){try{const s=await window.claude.use("sample");if(s)return s}catch(_){}}return location.protocol.startsWith("http")?free:null})();return sp}
 setTimeout(get,0);
 function pickJSON(t){const m=String(t).match(/\{[\s\S]*\}/);if(!m)throw new Error("JSON жоқ");return JSON.parse(m[0])}
 function flat(d){const o={};for(const k of KEYS)o[k]=null;
@@ -17,7 +24,7 @@ function flat(d){const o={};for(const k of KEYS)o[k]=null;
 window.UP_AI={
  ready:async()=>!!(await get()),
  async fill(text){const s=await get();if(!s)throw new Error("no-ai");
-  const r=await s(FILL_SYSTEM+'\n\nReturn ONLY one JSON object, no prose, shape: {"values":[{"field":"...","value":"..."}],"assumed":[{"field":"...","why":"..."}],"summary":"..."}.\n\n<description>\n'+text.slice(0,3000)+'\n</description>',{modelTier:"quick"});
+  const r=await s(FILL_SYSTEM+'\n\nReturn ONLY one JSON object, no prose, shape: {"values":[{"field":"...","value":"..."}],"assumed":[{"field":"...","why":"..."}],"summary":"..."}.\n\n<description>\n'+text.slice(0,3000)+'\n</description>',s===free?{json:true}:{modelTier:"quick"});
   return flat(pickJSON(r.text))},
  async chat(msgs,project,onText,kb){const s=await get();if(!s)throw new Error("no-ai");
   const kbt=(kb||[]).slice(0,120).map(e=>"- "+e[1]+": "+e[2]+" ("+e[3]+(e[4]?", "+e[4]:"")+")").join("\n");
