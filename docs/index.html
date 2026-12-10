@@ -247,6 +247,7 @@ textarea{font:16px Inter;resize:vertical}
 /* статикалық нұсқа (GitHub Pages): ЖИ сервері жоқ */
 html.static [data-ct="ai"],html.static #userbtn,html.static #rform{display:none!important}
 /* ЖИ-толтыру */
+.pdfrep ul{margin:6px 0 8px;padding-left:20px}.pdfrep li{margin:3px 0}.pdfrep details summary{cursor:pointer;font-weight:600}.pdfrep small{opacity:.85}
 .aifill{margin-bottom:16px;border-color:rgba(167,139,250,.55)}
 .fillrow{display:flex;gap:8px;align-items:flex-start}
 .fillrow textarea{flex:1;min-height:104px;font:16px Inter;color:var(--ink);background:rgba(15,10,31,.7);border:1px solid var(--line);border-radius:12px;padding:12px 14px;resize:vertical}
@@ -833,20 +834,46 @@ const PAT=[
 const NAMES={st:'қабат саны',fh:'қабат биіктігі',dist:'ғимараттар арасы',lane:'өту жолының ені',seis:'сейсмикалық балл',fc:'отқа төзімділік',area:'аумақ ауданы',green:'көгалдандыру'};
 let pdfLib=null;
 function loadPdfJs(){return pdfLib?Promise.resolve(pdfLib):new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='vendor/pdf.min.js';sc.onload=()=>{pdfLib=window.pdfjsLib;pdfLib.GlobalWorkerOptions.workerSrc='vendor/pdf.worker.min.js';ok(pdfLib)};sc.onerror=()=>no(new Error('pdf.js жүктелмеді'));document.head.appendChild(sc)})}
+/* PDF: мәтінді жолдарымен шығару (кестелер сақталады) → кілт сөзі мен саны бар жолдарды таңдау → ЖИ табады және есеп береді */
+const PKW=/площад|участ|аумақ|учаске|территор|этаж|қабат|высот|биікт|озелен|көгал|газон|жасыл|сейсм|балл|огнест|отқа\s*төз|пожар|өрт|проезд|өту\s*жол|расстоян|арақаш|разрыв|между|площадк|алаң|мусор|қоқыс|контейнер|стоянк|парков|тұрақ|машин|лифт|шов|тігіс|каркас|монолит|кирпич|кірпіш|панел|ТЭП|ТЭК|ТЭО|застрой|құрылыс\s*аудан|пятн|жилой|тұрғын|квартал|г\.\s*[А-ЯӘ]|қаласы|город|Алматы|Астана|Шымкент|Қарағанды|Караганд|Ақтөбе|Актобе|Тараз|Талдық|Талдык|Өскемен|Усть|Павлодар|Семей|Атырау|Орал|Уральск|Ақтау|Актау|Қостанай|Костанай|Петропавл|Түркістан|Туркестан|Қызылорда|Кызылорда|Көкшетау|Кокшетау|Жезқазған|Жезказган|Конаев|Қонаев/i;
+async function pdfLines(doc,maxPages){const out=[];
+ for(let i=1;i<=Math.min(doc.numPages,maxPages);i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();const rows=new Map();
+  for(const t of tc.items){if(!t.str||!t.str.trim())continue;const y=Math.round((t.transform?t.transform[5]:0)/3);if(!rows.has(y))rows.set(y,[]);rows.get(y).push([t.transform?t.transform[4]:0,t.str])}
+  [...rows.entries()].sort((a,b)=>b[0]-a[0]).forEach(([,r])=>{const l=r.sort((a,b)=>a[0]-b[0]).map(x=>x[1]).join(' ').replace(/\s+/g,' ').trim();if(l)out.push([i,l])})}
+ return out}
+function pdfExcerpt(lines,budget){const keep=new Set();
+ lines.forEach(([p,l],k)=>{if(PKW.test(l)&&/\d/.test(l)){keep.add(k);if(l.length<40&&k+1<lines.length)keep.add(k+1);if(k>0&&PKW.test(lines[k-1][1]))keep.add(k-1)}
+  else if(PKW.test(l)&&l.length<60&&k+1<lines.length&&/^\s*[\d,.]+\s*(м|га|%|мм|м2|м²)?\s*$/i.test(lines[k+1][1])){keep.add(k);keep.add(k+1)}});
+ lines.slice(0,12).forEach(([p,l],k)=>{if(/г\.\s*[А-ЯӘ]|қаласы|город|Алматы|Астана|Шымкент|проект|жоба/i.test(l))keep.add(k)});
+ let ex='',n=0;for(const k of [...keep].sort((a,b)=>a-b)){const l='[б.'+lines[k][0]+'] '+lines[k][1].slice(0,220)+'\n';if(ex.length+l.length>budget)break;ex+=l;n++}
+ return{ex,n,all:lines.length}}
+function pdfRegex(text){const d={};for(const[k,res] of PAT){for(const r of res){const mm=text.match(r);if(mm){let v=mm[1];d[k]=k==='fc'?v.toUpperCase():k==='seis'?(+v>=6&&+v<=9?+v:null):num(v);break}}}return d}
+function showPdfReport(f,pages,ex,d,r,note){const m=$('#pdfmsg');const ev=d.evidence||[],mi=d.missing||[];
+ const miss2=r.miss.filter(n=>!mi.some(x=>FN[x.field]===n));
+ m.innerHTML=`<div class="pdfrep"><p><b>${esc(f.name)}</b> — ${pages} бет${ex?`, ЖИ-ге ${ex.n} жол жіберілді (барлығы ${ex.all})`:''}.</p>${note?`<p class="warnt">${note}</p>`:''}
+ ${d.doc?`<p><b>Құжат:</b> ${esc(d.doc)}</p>`:''}${d.summary?`<p><b>ЖИ қорытындысы:</b> ${esc(d.summary)}</p>`:''}
+ <p><b>Табылды (күлгін өрістер):</b> ${r.got.length?esc(r.got.join('; ')):'ештеңе'}.</p>
+ ${ev.length?`<details open><summary>Қайдан алынды</summary><ul>${ev.map(e=>`<li><b>${esc(FN[e.field]||e.field)}</b>: «${esc(e.quote)}»${e.page?` — ${e.page}-бет`:''}</li>`).join('')}</ul></details>`:''}
+ ${(d.assumed||[]).length?`<p><b>Болжам:</b> ${esc(d.assumed.map(a=>(FN[a.field]||a.field)+' — '+a.why).join('; '))}. Тексеріңіз.</p>`:''}
+ ${mi.length||miss2.length?`<div class="bad"><b>PDF-те табылмады (қызыл өрістер) — не жетіспейді және оны қайдан алу керек:</b><ul>${mi.map(x=>`<li><b>${esc(FN[x.field]||x.field)}</b>${x.why?' — '+esc(x.why):''}${x.where?`<br><small>Қайда: ${esc(x.where)}</small>`:''}</li>`).join('')}${miss2.map(n=>`<li><b>${esc(n)}</b></li>`).join('')}</ul>Бұл нормалар «дерек жоқ» деп белгіленді. Мәндерді өрістерге жазыңыз немесе жоғарыдағы сипаттама жолына қосып, «ЖИ толтырып тексерсін» басыңыз.</div>`:'<p class="ok">Барлық негізгі дерек табылды.</p>'}
+ <p class="note">Автоматты толтырылған мәндерді міндетті түрде тексеріңіз.</p></div>`;
+ if(innerWidth<940)$('#out').scrollIntoView({behavior:'smooth'})}
 $('#pdf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const m=$('#pdfmsg');
- if(/\.dwg$/i.test(f.name)){m.innerHTML='<b>DWG келесі кезеңде қосылады.</b> Қазір тек PDF (мәтіні бар) оқылады.';return}
+ if(/\.dwg$/i.test(f.name)){m.innerHTML='<b>DWG келесі кезеңде қосылады.</b> AutoCAD-та PDF-ке экспорттап («Мәтінді сақтау» қосулы) жүктеңіз.';return}
  if(!/\.pdf$/i.test(f.name)&&f.type!=='application/pdf'){m.textContent='Тек PDF файлын таңдаңыз.';return}
  m.textContent='PDF оқылып жатыр…';
- try{const lib=await loadPdfJs();const doc=await lib.getDocument({data:await f.arrayBuffer()}).promise;let text='';
-  for(let i=1;i<=Math.min(doc.numPages,30);i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();text+=tc.items.map(t=>t.str).join(' ')+'\n'}
-  if(text.trim().length<20){m.innerHTML='Бұл PDF-те мәтін жоқ (сканерленген сурет болуы мүмкін). Мәндерді қолмен енгізіңіз.';return}
-  const found=[],miss=[];
-  for(const[k,res] of PAT){let v=null;for(const r of res){const mm=text.match(r);if(mm){v=mm[1];break}}
-   const el=$('#'+k);el.classList.remove('miss','auto');
-   if(v===null){miss.push(NAMES[k]);el.classList.add('miss');if(el.tagName==='INPUT')el.value='';continue}
-   if(k==='fc'){el.value=v.toUpperCase()}else if(k==='seis'){const n=+v;if(n<6||n>9){miss.push(NAMES[k]);el.classList.add('miss');continue}el.value=String(n)}else el.value=num(v);
-   el.classList.add('auto');found.push(NAMES[k]+': '+el.value)}
-  m.innerHTML=`<b>${esc(f.name)}</b> (${doc.numPages} бет). Табылды: ${found.length?esc(found.join('; ')):'ештеңе'}.<br><span class="warnt">Тексеріңіз, түзетіңіз — автоматты толтырылған өрістер күлгін жиекпен белгіленді.</span>${miss.length?'<br>Табылмады (қызыл жиек, қолмен енгізіңіз): '+esc(miss.join(', ')):''}`}
+ try{const lib=await loadPdfJs();const doc=await lib.getDocument({data:await f.arrayBuffer()}).promise;
+  let lines=await pdfLines(doc,60);let ocr=false;
+  if(lines.map(x=>x[1]).join('').length<40&&window.UP_OCR){m.textContent='PDF-те мәтін қабаты жоқ (скан). Мәтін суреттен танылып жатыр (OCR) — 1–2 минут…';
+   try{lines=await UP_OCR(doc,3,t=>{m.textContent=t});ocr=true}catch(err){m.textContent='OCR мүмкін болмады: '+err.message;return}}
+  const text=lines.map(x=>x[1]).join('\n');
+  if(text.trim().length<20){m.innerHTML='Бұл PDF-те оқылатын мәтін жоқ (сканерленген сурет немесе мәтін қисыққа айналдырылған). <b>Не істеуге болады:</b> AutoCAD/ArchiCAD-та PDF-ті мәтінмен экспорттаңыз, немесе жоғарыдағы жолға үйдің деректерін жазып, «ЖИ толтырып тексерсін» басыңыз.';return}
+  const ex=pdfExcerpt(lines,9000);let d=null,note=ocr?'Мәтін суреттен танылды (OCR) — сандарда қате болуы мүмкін.':'';
+  if(window.UP_AI&&ex.ex.trim()){m.textContent='ЖИ PDF-ті талдап жатыр…';
+   try{d=await UP_AI.pdf(f.name,ex.ex,doc.numPages,w=>{m.textContent='Тегін ЖИ кезегі: '+w+' с…'});if(d.cut)note+=(note?' ':'')+'PDF өте үлкен — ЖИ-ге тек алғашқы бөлігі жіберілді.'}
+   catch(err){note+=(note?' ':'')+'ЖИ қазір жауап бермеді ('+esc(String(err.message||err).slice(0,60))+') — PDF қарапайым ережелермен оқылды, кейбір мән табылмауы мүмкін.'}}
+  if(!d){d={...pdfRegex(text),assumed:[],summary:'',evidence:[],missing:[]};if(!window.UP_AI)note='PDF қарапайым ережелермен оқылды.'}
+  const r=applyFill(d);showPdfReport(f,doc.numPages,ex,d,r,note)}
  catch(err){m.textContent='PDF оқу мүмкін болмады: '+err.message}};
 /* ---------- ЖИ-толтыру: сипаттамадан калькуляторға ---------- */
 const FKEYS=[...ids,...opt,'foot'];
@@ -1111,6 +1138,7 @@ inst.onclick=async()=>{if(instEv){instEv.prompt();await instEv.userChoice;instEv
 
 }
 </script>
+<script src="ocr.js" defer></script>
 <script src="vendor/dxf-parser.js" defer></script>
 <script src="review.js" defer></script>
 <script type="module" src="three.js"></script>
